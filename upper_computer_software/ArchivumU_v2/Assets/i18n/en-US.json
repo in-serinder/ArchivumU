@@ -130,5 +130,12 @@
   "Settings.Tab.Backup": "Backup",
   "Settings.Tab.General": "General",
   "Settings.Tab.HotKey": "Hotkey",
-  "Settings.Title": "Settings"
+  "Settings.Title": "Settings",
+  "Tray.ClickToConnect": "Not connected — click to try",
+  "Tray.ConnectedDevices": "Connected devices ({0})",
+  "Tray.Exit": "Exit ArchivumU",
+  "Tray.NoDevices": "No devices found",
+  "Tray.RefreshDevices": "Refresh devices",
+  "Tray.ShowMain": "Show main window",
+  "Tray.Version": "Version {0}"
 }

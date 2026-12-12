@@ -133,6 +133,13 @@ T = [
 ("Ch340.InstallDone","驱动安装完成","Driver installed","Treiber installiert","驅動安裝完成","ドライバ導入完了","Драйвер установлен"),
 ("Ch340.InstallDoneMsg","请重新插拔设备，然后点「扫描串口」。","Replug the device, then click Scan ports.","Gerät neu einstecken, dann Ports suchen.","請重新插拔裝置，然後點「掃描序列埠」。","デバイスを再接続し、ポートを検索してください。","Переподключите устройство и выполните поиск портов."),
 ("Ch340.NotInstalledYet","驱动尚未安装完成","Driver not installed yet","Treiber nicht installiert","驅動尚未安裝完成","ドライバは未導入","Драйвер ещё не установлен"),
+("Tray.ConnectedDevices","已连接设备（{0}）","Connected devices ({0})","Verbundene Geräte ({0})","已連線裝置（{0}）","接続中のデバイス（{0}）","Подключено ({0})"),
+("Tray.NoDevices","没有发现设备","No devices found","Keine Geräte gefunden","沒有發現裝置","デバイスが見つかりません","Устройства не найдены"),
+("Tray.ClickToConnect","未连接，点击尝试连接","Not connected — click to try","Nicht verbunden – zum Versuch klicken","未連線，點擊嘗試連線","未接続・クリックで再試行","Нет связи — нажмите для повтора"),
+("Tray.ShowMain","显示主窗口","Show main window","Hauptfenster anzeigen","顯示主視窗","メイン画面を表示","Показать окно"),
+("Tray.RefreshDevices","刷新设备","Refresh devices","Geräte aktualisieren","重新整理裝置","デバイスを更新","Обновить устройства"),
+("Tray.Exit","退出 ArchivumU","Exit ArchivumU","ArchivumU beenden","退出 ArchivumU","ArchivumU を終了","Выход из ArchivumU"),
+("Tray.Version","版本 {0}","Version {0}","Version {0}","版本 {0}","バージョン {0}","Версия {0}"),
 ]
 
 langs = {"zh": "zh-CN", "en": "en-US", "de": "de-DE", "tw": "zh-TW", "ja": "ja-JP", "ru": "ru-RU"}

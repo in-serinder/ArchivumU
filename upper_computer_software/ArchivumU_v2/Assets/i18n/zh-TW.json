@@ -124,5 +124,12 @@
   "Settings.Tab.Backup": "備份",
   "Settings.Tab.General": "一般",
   "Settings.Tab.HotKey": "快捷鍵",
-  "Settings.Title": "設定"
+  "Settings.Title": "設定",
+  "Tray.ClickToConnect": "未連線，點擊嘗試連線",
+  "Tray.ConnectedDevices": "已連線裝置（{0}）",
+  "Tray.Exit": "退出 ArchivumU",
+  "Tray.NoDevices": "沒有發現裝置",
+  "Tray.RefreshDevices": "重新整理裝置",
+  "Tray.ShowMain": "顯示主視窗",
+  "Tray.Version": "版本 {0}"
 }

@@ -124,5 +124,12 @@
   "Settings.Tab.Backup": "バックアップ",
   "Settings.Tab.General": "一般",
   "Settings.Tab.HotKey": "ホットキー",
-  "Settings.Title": "設定"
+  "Settings.Title": "設定",
+  "Tray.ClickToConnect": "未接続・クリックで再試行",
+  "Tray.ConnectedDevices": "接続中のデバイス（{0}）",
+  "Tray.Exit": "ArchivumU を終了",
+  "Tray.NoDevices": "デバイスが見つかりません",
+  "Tray.RefreshDevices": "デバイスを更新",
+  "Tray.ShowMain": "メイン画面を表示",
+  "Tray.Version": "バージョン {0}"
 }

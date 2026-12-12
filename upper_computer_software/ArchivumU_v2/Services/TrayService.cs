@@ -28,7 +28,7 @@ public sealed class TrayService : IDisposable
 
         _tray = new TrayIcon
         {
-            ToolTipText = "ArchivumU v2 · 密钥保险库",
+            ToolTipText = I18n.T("App.Title"),
             Icon = LoadIcon(),
             IsVisible = true,
             Menu = _menu
@@ -77,7 +77,7 @@ public sealed class TrayService : IDisposable
         var title = new NativeMenuItem("ArchivumU  v2") { IsEnabled = false };
         menu.Add(title);
 
-        var header = new NativeMenuItem($"已连接设备（{_vm.Devices.Count(d => d.IsConnected)}）")
+        var header = new NativeMenuItem(I18n.T("Tray.ConnectedDevices", _vm.Devices.Count(d => d.IsConnected)))
         {
             IsEnabled = false
         };
@@ -85,7 +85,7 @@ public sealed class TrayService : IDisposable
 
         if (_vm.Devices.Count == 0)
         {
-            menu.Add(new NativeMenuItem("  没有发现设备") { IsEnabled = false });
+            menu.Add(new NativeMenuItem("  " + I18n.T("Tray.NoDevices")) { IsEnabled = false });
         }
         else
         {
@@ -94,7 +94,7 @@ public sealed class TrayService : IDisposable
                 var mark = dev.IsConnected ? (dev.IsAuthorized ? "●" : "◐") : "○";
                 var item = new NativeMenuItem($"  {mark}  {dev.Name}  ·  {dev.Port}")
                 {
-                    ToolTip = dev.IsConnected ? dev.StatusText : "未连接，点击尝试连接"
+                    ToolTip = dev.IsConnected ? dev.StatusText : I18n.T("Tray.ClickToConnect")
                 };
                 var port = dev.Port;
                 item.Click += (_, _) =>
@@ -111,12 +111,12 @@ public sealed class TrayService : IDisposable
         }
 
         menu.Add(new NativeMenuItemSeparator());
-        menu.Add(CreateItem("显示主窗口", _showMain));
-        menu.Add(CreateItem("刷新设备", () => _ = _vm.RefreshPortsAsync()));
+        menu.Add(CreateItem(I18n.T("Tray.ShowMain"), _showMain));
+        menu.Add(CreateItem(I18n.T("Tray.RefreshDevices"), () => _ = _vm.RefreshPortsAsync()));
         menu.Add(new NativeMenuItemSeparator());
-        menu.Add(CreateItem("退出 ArchivumU", _exit));
+        menu.Add(CreateItem(I18n.T("Tray.Exit"), _exit));
         menu.Add(new NativeMenuItemSeparator());
-        menu.Add(new NativeMenuItem($"  版本 {_vm.AppVersion}") { IsEnabled = false });
+        menu.Add(new NativeMenuItem("  " + I18n.T("Tray.Version", _vm.AppVersion)) { IsEnabled = false });
 
         _menu = menu;
     }

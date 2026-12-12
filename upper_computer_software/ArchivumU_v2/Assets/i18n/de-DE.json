@@ -124,5 +124,12 @@
   "Settings.Tab.Backup": "Backup",
   "Settings.Tab.General": "Allgemein",
   "Settings.Tab.HotKey": "Tastenkürzel",
-  "Settings.Title": "Einstellungen"
+  "Settings.Title": "Einstellungen",
+  "Tray.ClickToConnect": "Nicht verbunden – zum Versuch klicken",
+  "Tray.ConnectedDevices": "Verbundene Geräte ({0})",
+  "Tray.Exit": "ArchivumU beenden",
+  "Tray.NoDevices": "Keine Geräte gefunden",
+  "Tray.RefreshDevices": "Geräte aktualisieren",
+  "Tray.ShowMain": "Hauptfenster anzeigen",
+  "Tray.Version": "Version {0}"
 }

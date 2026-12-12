@@ -124,5 +124,12 @@
   "Settings.Tab.Backup": "Резервная копия",
   "Settings.Tab.General": "Общие",
   "Settings.Tab.HotKey": "Горячая клавиша",
-  "Settings.Title": "Настройки"
+  "Settings.Title": "Настройки",
+  "Tray.ClickToConnect": "Нет связи — нажмите для повтора",
+  "Tray.ConnectedDevices": "Подключено ({0})",
+  "Tray.Exit": "Выход из ArchivumU",
+  "Tray.NoDevices": "Устройства не найдены",
+  "Tray.RefreshDevices": "Обновить устройства",
+  "Tray.ShowMain": "Показать окно",
+  "Tray.Version": "Версия {0}"
 }
