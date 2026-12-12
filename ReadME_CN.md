@@ -6,7 +6,7 @@
 
 **密钥保险库 · 基于 STC8G1K17A 的离线密钥存储方案**
 
-[English](ReadME.md) / [中文](ReadME_CN.md)
+[English](ReadME.md) / [中文](ReadME_CN.md) · 许可：[GPL-3.0](LICENSE)
 
 </div>
 
@@ -85,4 +85,6 @@ ArchivumU/
 
 ## 许可与免责
 
-项目内容仅供学习与个人使用。使用本方案存储敏感数据前请阅读上方安全风险提示，并自行评估适用性。
+本项目以 **GNU General Public License v3.0** 发布 —— 全文见 [LICENSE](LICENSE)。
+
+仅供学习与个人使用。使用本方案存储敏感数据前请阅读上方安全风险提示，并自行评估适用性。

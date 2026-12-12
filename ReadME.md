@@ -6,7 +6,7 @@
 
 **Offline key vault built on the STC8G1K17A**
 
-[中文](ReadME_CN.md) / [English](ReadME.md)
+[中文](ReadME_CN.md) / [English](ReadME.md) · License: [GPL-3.0](LICENSE)
 
 </div>
 
@@ -84,5 +84,7 @@ ArchivumU/
 ```
 
 ## License & Disclaimer
+
+Released under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
 
 For learning and personal use. Read the security notice above before storing sensitive data and evaluate suitability yourself.
