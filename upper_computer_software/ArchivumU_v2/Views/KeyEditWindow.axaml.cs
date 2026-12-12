@@ -34,8 +34,8 @@ public partial class KeyEditWindow : Window
             : "提示：值最多 64 字节（V1 文本协议单行上限），且值里的 + 会被自动替换成全角＋。";
 
         _isEdit = key != null;
-        HeaderText.Text = _isEdit ? "编辑凭据" : "新建凭据";
-        BlockHint.Text = $"所属分组：{(targetBlock ?? blockName)}";
+        HeaderText.Text = I18n.T(_isEdit ? "KeyEdit.TitleEdit" : "KeyEdit.TitleNew");
+        BlockHint.Text = I18n.T("KeyEdit.BlockHint", (targetBlock ?? blockName));
         KeyBox.Text = key ?? "";
         ValueBox.Text = value ?? "";
 
@@ -66,12 +66,12 @@ public partial class KeyEditWindow : Window
 
         if (key.Length == 0)
         {
-            ShowError("凭据名不能为空");
+            ShowError(I18n.T("KeyEdit.ErrKeyEmpty"));
             return;
         }
         if (key.Contains('+'))
         {
-            ShowError("凭据名不能包含 + 号");
+            ShowError(I18n.T("KeyEdit.ErrKeyPlus"));
             return;
         }
         var keyBytes = System.Text.Encoding.UTF8.GetByteCount(key);

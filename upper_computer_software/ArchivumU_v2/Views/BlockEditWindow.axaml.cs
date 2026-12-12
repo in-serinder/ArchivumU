@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using ArchivumU_v2.Services;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -8,7 +9,7 @@ public partial class BlockEditWindow : Window
 {
     public string? Result { get; private set; }
 
-    public BlockEditWindow() : this("新建分组", "") { }
+    public BlockEditWindow() : this(I18n.T("Block.TitleNew"), "") { }
 
     public BlockEditWindow(string title, string initial)
     {
@@ -27,17 +28,17 @@ public partial class BlockEditWindow : Window
         var name = (NameBox.Text ?? "").Trim();
         if (name.Length == 0)
         {
-            ShowError("请输入分组名称");
+            ShowError(I18n.T("Block.ErrEmpty"));
             return;
         }
         if (name.Contains('+'))
         {
-            ShowError("分组名不能包含 + 号（协议分隔符）");
+            ShowError(I18n.T("Block.ErrPlus"));
             return;
         }
         if (System.Text.Encoding.UTF8.GetByteCount(name) > 20)
         {
-            ShowError("分组名最多 20 字节（UTF-8 下约 6 个汉字）");
+            ShowError(I18n.T("Block.ErrLen"));
             return;
         }
 

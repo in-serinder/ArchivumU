@@ -2,6 +2,9 @@
 """生成六语言 i18n 字典（Assets/i18n/*.json）。用法：python _gen_i18n.py"""
 import json
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _i18n_extra import EXTRA
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "upper_computer_software", "ArchivumU_v2"))
 
@@ -152,7 +155,7 @@ for code in ("zh-CN", "en-US"):
         existing[code] = json.load(open(path, encoding="utf-8"))
 
 out = {c: {} for c in langs.values()}
-for key, *tr in T:
+for key, *tr in T + EXTRA:
     for code, i in idx.items():
         out[langs[code]][key] = tr[i]
 

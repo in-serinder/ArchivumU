@@ -294,7 +294,7 @@ public partial class MainWindow : Window
         var vm = Vm;
         if (vm == null || !vm.CanEdit) return;
 
-        var dialog = new BlockEditWindow("新建分组", "");
+        var dialog = new BlockEditWindow(I18n.T("Block.TitleNew"), "");
         if (await dialog.ShowDialog<bool>(this) && dialog.Result is { Length: > 0 } name)
             await vm.AddBlockAsync(name);
     }
@@ -305,7 +305,7 @@ public partial class MainWindow : Window
         var block = vm?.SelectedBlock;
         if (vm == null || block == null) return;
 
-        var dialog = new BlockEditWindow("重命名分组", block.Name);
+        var dialog = new BlockEditWindow(I18n.T("Block.RenameTitle"), block.Name);
         if (await dialog.ShowDialog<bool>(this) && dialog.Result is { Length: > 0 } name && name != block.Name)
             await vm.RenameBlockAsync(block, name);
     }

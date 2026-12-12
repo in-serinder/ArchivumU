@@ -27,26 +27,26 @@ public partial class HistoryWindow : Window
         foreach (var rec in _store.KnownDevices.OrderByDescending(r => r.LastSeen))
             _items.Add(rec);
         RecordList.ItemsSource = _items;
-        HintText.Text = _items.Count == 0 ? "还没有历史记录" : $"共 {_items.Count} 条记录";
+        HintText.Text = _items.Count == 0 ? I18n.T("History.Empty") : I18n.T("History.Count", _items.Count);
     }
 
     private void OnDeleteRecord(object? sender, RoutedEventArgs e)
     {
         if (RecordList.SelectedItem is not DeviceRecord rec)
         {
-            HintText.Text = "请先选中一条记录";
+            HintText.Text = I18n.T("History.SelectFirst");
             return;
         }
         _store.Remove(rec.Port);
         Reload();
-        HintText.Text = "记录已删除";
+        HintText.Text = I18n.T("History.Deleted");
     }
 
     private void OnConnect(object? sender, RoutedEventArgs e)
     {
         if (RecordList.SelectedItem is not DeviceRecord rec)
         {
-            HintText.Text = "请先选中一条记录";
+            HintText.Text = I18n.T("History.SelectFirst");
             return;
         }
         SelectedPort = rec.Port;

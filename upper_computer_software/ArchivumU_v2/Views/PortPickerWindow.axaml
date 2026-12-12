@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
         x:Class="ArchivumU_v2.Views.PortPickerWindow"
         Title="手动连接设备" Width="460" Height="440"
         CanResize="False" WindowStartupLocation="CenterOwner"
@@ -7,14 +8,14 @@
 
   <Grid Margin="22" RowDefinitions="Auto,Auto,*,Auto">
     <StackPanel Grid.Row="0" Spacing="4">
-      <TextBlock Classes="h2" Text="手动连接" />
+      <TextBlock Classes="h2" Text="{Binding [PortPicker.Title], Source={x:Static loc:I18nSource.Instance}}" />
       <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="插入设备后通常会自动识别。若自动识别没有反应（例如设备刚重启、端口被 STC-ISP 短暂占用），可以在这里手工指定端口。" />
+                 Text="{Binding [PortPicker.Desc], Source={x:Static loc:I18nSource.Instance}}" />
     </StackPanel>
 
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,8">
-      <TextBlock Grid.Column="0" Classes="muted" Text="可用串口" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Classes="ghost" Content="重新扫描" Click="OnRefresh" />
+      <TextBlock Grid.Column="0" Classes="muted" Text="{Binding [PortPicker.Available], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Content="{Binding [PortPicker.BtnRescan], Source={x:Static loc:I18nSource.Instance}}" Click="OnRefresh" />
     </Grid>
 
     <Border Grid.Row="2" Classes="card" Padding="8">
@@ -31,9 +32,9 @@
 
     <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="0,16,0,0">
       <TextBlock x:Name="HintText" Grid.Column="0" Classes="dim" VerticalAlignment="Center"
-                 Text="选择端口后点击「连接」" />
-      <Button Grid.Column="1" Content="取消" Margin="0,0,8,0" Click="OnCancel" />
-      <Button Grid.Column="2" Classes="primary" Content="连接" Click="OnConnect" />
+                 Text="{Binding [PortPicker.Hint], Source={x:Static loc:I18nSource.Instance}}" />
+      <Button Grid.Column="1" Content="{Binding [Common.Cancel], Source={x:Static loc:I18nSource.Instance}}" Margin="0,0,8,0" Click="OnCancel" />
+      <Button Grid.Column="2" Classes="primary" Content="{Binding [PortPicker.BtnConnect], Source={x:Static loc:I18nSource.Instance}}" Click="OnConnect" />
     </Grid>
   </Grid>
 </Window>

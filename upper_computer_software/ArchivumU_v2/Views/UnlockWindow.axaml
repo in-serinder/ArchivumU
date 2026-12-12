@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
         x:Class="ArchivumU_v2.Views.UnlockWindow"
         Title="ArchivumU · 解锁"
         Width="430" SizeToContent="Height"
@@ -12,29 +13,29 @@
         <TextBlock Text="🔑" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </Border>
       <StackPanel VerticalAlignment="Center" Spacing="2">
-        <TextBlock Classes="h2" Text="ArchivumU · 密钥保险库" />
-        <TextBlock x:Name="ModeHint" Classes="muted" Text="请输入本机访问口令" />
+        <TextBlock Classes="h2" Text="{Binding [Unlock.Brand], Source={x:Static loc:I18nSource.Instance}}" />
+        <TextBlock x:Name="ModeHint" Classes="muted" Text="{Binding [Unlock.Title], Source={x:Static loc:I18nSource.Instance}}" />
       </StackPanel>
     </StackPanel>
 
     <TextBlock x:Name="DescriptionText" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,0"
-               Text="这是打开上位机本身的本机口令，与设备密码相互独立。" />
+               Text="{Binding [Unlock.Desc], Source={x:Static loc:I18nSource.Instance}}" />
 
-    <TextBox x:Name="PwdBox" PasswordChar="●" Watermark="访问口令（至少 6 位）"
+    <TextBox x:Name="PwdBox" PasswordChar="●" Watermark="{Binding [Unlock.Watermark], Source={x:Static loc:I18nSource.Instance}}"
              KeyDown="OnKeyDown" Margin="0,4,0,0" />
 
-    <TextBox x:Name="Pwd2Box" PasswordChar="●" Watermark="再次输入口令"
+    <TextBox x:Name="Pwd2Box" PasswordChar="●" Watermark="{Binding [Unlock.Watermark2], Source={x:Static loc:I18nSource.Instance}}"
              IsVisible="False" KeyDown="OnKeyDown" />
 
-    <CheckBox x:Name="RememberCheck" Content="本机记住 30 天，不再询问" IsChecked="True" />
+    <CheckBox x:Name="RememberCheck" Content="{Binding [Unlock.Remember], Source={x:Static loc:I18nSource.Instance}}" IsChecked="True" />
 
     <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
                IsVisible="False" TextWrapping="Wrap" />
 
-    <Button x:Name="SubmitBtn" Classes="primary" Content="解锁" HorizontalAlignment="Stretch"
+    <Button x:Name="SubmitBtn" Classes="primary" Content="{Binding [Unlock.Btn], Source={x:Static loc:I18nSource.Instance}}" HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Center" Padding="0,10" Click="OnSubmit" Margin="0,4,0,0" />
 
     <TextBlock x:Name="FooterHint" Classes="dim" TextWrapping="Wrap" Margin="0,6,0,0"
-               Text="忘记口令？删除 %AppData%\ArchivumU_v2\credentials.json 后可重新设置（设备数据不受影响）。" />
+               Text="{Binding [Unlock.Forgot], Source={x:Static loc:I18nSource.Instance}}" />
   </StackPanel>
 </Window>

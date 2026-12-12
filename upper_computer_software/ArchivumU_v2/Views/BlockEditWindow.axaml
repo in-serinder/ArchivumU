@@ -1,25 +1,26 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
         x:Class="ArchivumU_v2.Views.BlockEditWindow"
         Title="分组" Width="440" SizeToContent="Height"
         CanResize="False" WindowStartupLocation="CenterOwner"
         Background="{StaticResource WindowBg}">
 
   <StackPanel Margin="24" Spacing="14">
-    <TextBlock x:Name="HeaderText" Classes="h2" Text="新建分组" />
+    <TextBlock x:Name="HeaderText" Classes="h2" Text="{Binding [Block.TitleNew], Source={x:Static loc:I18nSource.Instance}}" />
     <TextBlock x:Name="HintText" Classes="muted"
-               Text="分组就是设备上的一个「块」，用来归类一组凭据（例如：邮箱 / 银行 / 工作）。" TextWrapping="Wrap" />
+               Text="{Binding [Block.Desc], Source={x:Static loc:I18nSource.Instance}}" TextWrapping="Wrap" />
 
-    <TextBlock Classes="muted" Text="分组名称" Margin="0,4,0,-8" />
-    <TextBox x:Name="NameBox" Watermark="最多 20 字节，不要包含 + 号"
+    <TextBlock Classes="muted" Text="{Binding [Block.NameLabel], Source={x:Static loc:I18nSource.Instance}}" Margin="0,4,0,-8" />
+    <TextBox x:Name="NameBox" Watermark="{Binding [Block.NameWatermark], Source={x:Static loc:I18nSource.Instance}}"
              KeyDown="OnNameKeyDown" />
 
     <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
                IsVisible="False" TextWrapping="Wrap" />
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
-      <Button Content="取消" Click="OnCancel" />
-      <Button Classes="primary" Content="确定" Click="OnOk" />
+      <Button Content="{Binding [Common.Cancel], Source={x:Static loc:I18nSource.Instance}}" Click="OnCancel" />
+      <Button Classes="primary" Content="{Binding [Common.OK], Source={x:Static loc:I18nSource.Instance}}" Click="OnOk" />
     </StackPanel>
   </StackPanel>
 </Window>

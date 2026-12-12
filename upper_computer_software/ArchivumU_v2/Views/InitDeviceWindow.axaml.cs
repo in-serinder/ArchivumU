@@ -24,7 +24,7 @@ public partial class InitDeviceWindow : Window
     private static readonly string[] Chip0Titles =
     {
         "24C32 · 4KB",
-        "24C64 · 8KB（默认）",
+        "24C64 · 8KB" + I18n.T("Init.Default"),
         "24C128 · 16KB",
         "24C256 · 32KB",
         "24C512 · 64KB",
@@ -34,7 +34,7 @@ public partial class InitDeviceWindow : Window
     private static readonly string[] Chip1Titles =
     {
         "24C32 · 4KB",
-        "24C64 · 8KB（默认）",
+        "24C64 · 8KB" + I18n.T("Init.Default"),
         "24C128 · 16KB",
         "24C256 · 32KB",
         "24C512 · 64KB",
@@ -88,11 +88,10 @@ public partial class InitDeviceWindow : Window
 
         if (reinitialize)
         {
-            Title = "重新初始化设备";
-            HeaderText.Text = "重新初始化设备";
-            LeadText.Text = "会清空设备上的全部分组与凭据，并重新写入设备名称、密码与加密算法。"
-                          + "设备仍保持「已初始化」状态，不需要再单独初始化一次。";
-            OkButton.Content = "开始重新初始化";
+            Title = I18n.T("Init.ReinitTitle");
+            HeaderText.Text = I18n.T("Init.ReinitTitle");
+            LeadText.Text = I18n.T("Init.LeadReinit");
+            OkButton.Content = I18n.T("Init.ReinitButton");
 
             // 容量在这里锁死：设备上的芯片是焊好的，改这个值只会让分区算错、
             // 把数据写到越界地址。真要换芯片，请走「未初始化」的首次初始化。
@@ -119,44 +118,44 @@ public partial class InitDeviceWindow : Window
 
         if (name.Length == 0)
         {
-            ShowError("请输入设备名称");
+            ShowError(I18n.T("Init.ErrNameEmpty"));
             return;
         }
         if (name.Contains('+'))
         {
-            ShowError("设备名称不能包含 + 号");
+            ShowError(I18n.T("Init.ErrNamePlus"));
             return;
         }
         if (System.Text.Encoding.UTF8.GetByteCount(name) > 17)
         {
-            ShowError("设备名称最多 17 字节");
+            ShowError(I18n.T("Init.ErrNameLen"));
             return;
         }
         if (pwd.Length > 0 && pwd != pwd2)
         {
-            ShowError("两次输入的密码不一致");
+            ShowError(I18n.T("Init.ErrPwdMismatch"));
             return;
         }
         if (pwd.Length > 0 && pwd.Length < 4)
         {
-            ShowError("设备密码至少 4 位（建议 6 位以上）");
+            ShowError(I18n.T("Init.ErrPwdMin"));
             return;
         }
         if (pwd.Length > 32)
         {
-            ShowError("设备密码最多 32 字节");
+            ShowError(I18n.T("Init.ErrPwdMax"));
             return;
         }
         if (Chip0Box.SelectedIndex < 0 || Chip1Box.SelectedIndex < 0)
         {
-            ShowError("请选择两片存储芯片的容量");
+            ShowError(I18n.T("Init.ErrCap"));
             return;
         }
 
         var algoIndex = AlgoBox.SelectedIndex;
         if (algoIndex < 0 || algoIndex >= LowCrypto.Selectable.Count)
         {
-            ShowError("请选择加密算法");
+            ShowError(I18n.T("Init.ErrAlgo"));
             return;
         }
 
@@ -164,14 +163,14 @@ public partial class InitDeviceWindow : Window
         var algo = LowCrypto.Selectable[algoIndex].Algo;
         if (algo != LowCipher.None && pwd.Length == 0)
         {
-            ShowError("选择加密算法时必须设置设备密码（密码同时作为加密密钥的种子）");
+            ShowError(I18n.T("Init.ErrAlgoNeedPwd"));
             return;
         }
 
         // AES-GCM 的记录头 nonce/tag 只有 P2.2 才回传，旧固件选了会写进去但读不出来
         if (algo == LowCipher.Aes && !_supportsGcm)
         {
-            ShowError("当前固件不支持 AES-GCM（需要 2.2.0 / P2.2 及以上），请先升级固件或改选其它算法");
+            ShowError(I18n.T("Init.ErrGcmFw"));
             return;
         }
 

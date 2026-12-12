@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using ArchivumU_v2.Services;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -28,7 +29,7 @@ public partial class PasswordPromptWindow : Window
         var pwd = PwdBox.Text ?? "";
         if (pwd.Length == 0)
         {
-            ErrorText.Text = "请输入密码";
+            ErrorText.Text = I18n.T("Pwd.ErrEmpty");
             ErrorText.IsVisible = true;
             return;
         }

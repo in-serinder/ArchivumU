@@ -1,16 +1,17 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
         x:Class="ArchivumU_v2.Views.ConfirmWindow"
         Title="确认" Width="430" SizeToContent="Height"
         CanResize="False" WindowStartupLocation="CenterOwner"
         Background="{StaticResource WindowBg}">
 
   <StackPanel Margin="24" Spacing="14">
-    <TextBlock x:Name="HeaderText" Classes="h2" Text="确认操作" />
+    <TextBlock x:Name="HeaderText" Classes="h2" Text="{Binding [Confirm.DefaultTitle], Source={x:Static loc:I18nSource.Instance}}" />
     <TextBlock x:Name="BodyText" Classes="muted" TextWrapping="Wrap" Text="" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
-      <Button Content="取消" Click="OnCancel" />
-      <Button x:Name="OkButton" Classes="danger" Content="确定" Click="OnOk" />
+      <Button Content="{Binding [Common.Cancel], Source={x:Static loc:I18nSource.Instance}}" Click="OnCancel" />
+      <Button x:Name="OkButton" Classes="danger" Content="{Binding [Common.OK], Source={x:Static loc:I18nSource.Instance}}" Click="OnOk" />
     </StackPanel>
   </StackPanel>
 </Window>

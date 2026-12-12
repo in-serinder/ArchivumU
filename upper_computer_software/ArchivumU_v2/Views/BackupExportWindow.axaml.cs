@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using ArchivumU_v2.Services;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -32,12 +33,12 @@ public partial class BackupExportWindow : Window
 
             if (p1.Length < 6)
             {
-                ShowError("备份密码至少 6 位 —— 它是唯一的保护，太短容易被暴力破解");
+                ShowError(I18n.T("Backup.ErrMinLen"));
                 return;
             }
             if (p1 != p2)
             {
-                ShowError("两次输入的密码不一致");
+                ShowError(I18n.T("Backup.ErrMismatch"));
                 return;
             }
             Password = p1;
