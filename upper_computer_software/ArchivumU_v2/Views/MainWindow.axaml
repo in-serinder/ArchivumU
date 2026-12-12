@@ -95,7 +95,13 @@
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
 
         <!-- 设备头 -->
-        <Border Grid.Row="0" Classes="card" Padding="18,14">
+        <Border Grid.Row="0" Classes="card" Padding="18,14" ClipToBounds="True">
+          <Panel>
+            <!-- 看板娘：从卡片右下角探出上半身，位于按钮层之下、超出卡片的部分被裁掉 -->
+            <Image Source="avares://ArchivumU_v2/Assets/session-chan.png"
+                   Height="120" Stretch="Uniform"
+                   HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                   Margin="0,0,220,-34" Opacity="0.9" IsHitTestVisible="False" />
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="4">
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -148,6 +154,7 @@
               <Button Classes="danger" Content="{Binding [Main.Btn.Disconnect], Source={x:Static loc:I18nSource.Instance}}" Click="OnDisconnect" IsVisible="{Binding HasDevice}" />
             </StackPanel>
           </Grid>
+          </Panel>
         </Border>
 
         <!-- 容量卡片 -->

@@ -79,12 +79,18 @@
 
       <!-- ============ 关于 ============ -->
       <TabItem Header="{Binding [Settings.Tab.About], Source={x:Static loc:I18nSource.Instance}}">
-        <StackPanel Spacing="10" Margin="0,10,0,0">
-          <TextBlock Classes="h2" Text="ArchivumU v2" />
-          <TextBlock Classes="muted" Text="{Binding [Settings.About.Line1], Source={x:Static loc:I18nSource.Instance}}" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="{Binding [Settings.About.Line2], Source={x:Static loc:I18nSource.Instance}}" />
-        </StackPanel>
+        <Grid ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+          <!-- 看板娘：底部对齐，像站在文案旁边 -->
+          <Image Source="avares://ArchivumU_v2/Assets/session-chan.png"
+                 Height="180" Stretch="Uniform"
+                 VerticalAlignment="Bottom" Margin="0,0,20,0" IsHitTestVisible="False" />
+          <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Top">
+            <TextBlock Classes="h2" Text="ArchivumU v2" />
+            <TextBlock Classes="muted" Text="{Binding [Settings.About.Line1], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding [Settings.About.Line2], Source={x:Static loc:I18nSource.Instance}}" />
+          </StackPanel>
+        </Grid>
       </TabItem>
     </TabControl>
   </DockPanel>
