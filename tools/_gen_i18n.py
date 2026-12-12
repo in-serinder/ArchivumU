@@ -125,6 +125,14 @@ T = [
 ("QuickPaste.UnlockHint","这台设备未解锁：先在主窗口解锁。","This device is locked: unlock it in the main window first.","Dieses Gerät ist gesperrt: erst im Hauptfenster entsperren.","這台裝置未解鎖：先在主視窗解鎖。","このデバイスはロック中：先にメイン画面でロック解除を。","Устройство заблокировано: разблокируйте в главном окне."),
 ("QuickPaste.NoBlock","这个设备还没有分组。","This device has no blocks yet.","Dieses Gerät hat noch keine Gruppen.","這個裝置還沒有分組。","このデバイスにはグループがありません。","На устройстве нет групп."),
 ("QuickPaste.LoadFail","读取失败","Read failed","Lesefehler","讀取失敗","読み込み失敗","Ошибка чтения"),
+("Ch340.Title","未检测到 CH340 驱动","CH340 driver not found","CH340-Treiber nicht gefunden","未偵測到 CH340 驅動","CH340 ドライバが未検出","Драйвер CH340 не найден"),
+("Ch340.Msg","设备板载的 USB 串口需要 CH340/CH341 驱动。没有它，插入设备后不会出现串口。是否现在运行官方驱动安装程序？","The board's USB-serial chip needs the CH340/CH341 driver. Without it no COM port appears. Run the official driver installer now?","Der USB-Seriell-Chipsatz benötigt den CH340/CH341-Treiber. Ohne ihn erscheint kein COM-Port. Offiziellen Installer jetzt starten?","裝置板載的 USB 序列埠需要 CH340/CH341 驅動。沒有它，插入裝置後不會出現序列埠。是否立即執行官方驅動安裝程式？","基板の USB シリアルには CH340/CH341 ドライバが必要です。無いと COM ポートが現れません。公式ドライバのインストーラを実行しますか？","USB-чипу платы нужен драйвер CH340/CH341. Без него COM-порт не появится. Запустить официальный установщик?"),
+("Main.Menu.InstallCh340","安装 CH340 驱动…","Install CH340 driver…","CH340-Treiber installieren…","安裝 CH340 驅動…","CH340 ドライバをインストール…","Установить драйвер CH340…"),
+("Common.Install","安装","Install","Installieren","安裝","インストール","Установить"),
+("Common.Later","稍后再说","Later","Später","稍後再說","後で","Позже"),
+("Ch340.InstallDone","驱动安装完成","Driver installed","Treiber installiert","驅動安裝完成","ドライバ導入完了","Драйвер установлен"),
+("Ch340.InstallDoneMsg","请重新插拔设备，然后点「扫描串口」。","Replug the device, then click Scan ports.","Gerät neu einstecken, dann Ports suchen.","請重新插拔裝置，然後點「掃描序列埠」。","デバイスを再接続し、ポートを検索してください。","Переподключите устройство и выполните поиск портов."),
+("Ch340.NotInstalledYet","驱动尚未安装完成","Driver not installed yet","Treiber nicht installiert","驅動尚未安裝完成","ドライバは未導入","Драйвер ещё не установлен"),
 ]
 
 langs = {"zh": "zh-CN", "en": "en-US", "de": "de-DE", "tw": "zh-TW", "ja": "ja-JP", "ru": "ru-RU"}

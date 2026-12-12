@@ -54,6 +54,13 @@
             <File Id="SkiaDll" Name="libSkiaSharp.dll" Source="publish\libSkiaSharp.dll" KeyPath="yes" />
           </Component>
 
+          <!-- CH340 官方驱动安装器：随应用分发，应用内检测到缺驱动时会弹出它 -->
+          <Directory Id="DriversDir" Name="Drivers">
+            <Component Id="Ch340Driver" Guid="4f2b9c1a-6d3e-4b8a-9c7d-1e2f3a4b5c6d">
+              <File Id="Ch341Ser" Name="ch341ser.exe" Source="publish\ch341ser.exe" KeyPath="yes" />
+            </Component>
+          </Directory>
+
         </Directory>
       </Directory>
     </StandardDirectory>
@@ -93,6 +100,7 @@
       <ComponentRef Id="NativeGLES" />
       <ComponentRef Id="NativeHarfBuzz" />
       <ComponentRef Id="NativeSkia" />
+      <ComponentRef Id="Ch340Driver" />
       <ComponentRef Id="MenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
     </Feature>

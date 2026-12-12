@@ -15,7 +15,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- ch341ser.exe 是要落到磁盘供用户双击运行的安装器，
+         不能作为 AvaloniaResource 塞进程序集，改为随发布复制 -->
+    <AvaloniaResource Remove="Assets\Drivers\**" />
     <AvaloniaResource Include="Assets\**" />
+    <Content Include="Assets\Drivers\ch341ser.exe"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             Link="Drivers\ch341ser.exe" />
   </ItemGroup>
 
   <!-- 包版本与 V1 完全一致：本机 dotnet restore 会报 NuGet path1 错误，

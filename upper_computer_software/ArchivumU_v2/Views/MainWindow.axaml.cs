@@ -120,6 +120,11 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------ 设备维护
+    private void OnInstallCh340(object? sender, RoutedEventArgs e)
+    {
+        AppServices.Current?.LaunchCh340Installer();
+    }
+
     // ------------------------------------------------------------ 备份 / 恢复
 
     private async void OnExportBackup(object? sender, RoutedEventArgs e)

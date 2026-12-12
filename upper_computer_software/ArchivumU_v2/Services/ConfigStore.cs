@@ -49,6 +49,9 @@ public sealed class AppSettings
 
     /// <summary>备份默认保存目录（空 = 文档目录）。</summary>
     public string? BackupDir { get; set; }
+
+    /// <summary>用户已拒绝过 CH340 驱动安装提示（不再重复弹）。</summary>
+    public bool Ch340Prompted { get; set; }
 }
 
 /// <summary>

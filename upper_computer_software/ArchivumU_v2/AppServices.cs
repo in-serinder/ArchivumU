@@ -52,6 +52,8 @@ public sealed class AppServices
 
         if (!Store.Settings.StartMinimized)
             Window.Show();
+
+        CheckCh340Driver();
     }
 
     /// <summary>设置改动后统一生效（监听开关、通知开关）+ 落盘。</summary>
@@ -61,6 +63,83 @@ public sealed class AppServices
         Toasts.Enabled = Store.Settings.NotifyOnConnect;
         ApplyHotKeySettings();
         Store.Save();
+    }
+
+    /// <summary>
+    /// CH340 驱动监测：没装且随程序带了安装器 → 弹窗询问（用户拒绝过就不再问）。
+    /// 用户点了「安装」后在驱动安装器退出时提示重新插拔设备。
+    /// </summary>
+    private async void CheckCh340Driver()
+    {
+        try
+        {
+            if (Store.Settings.Ch340Prompted || Ch340DriverService.IsInstalled()) return;
+            if (Ch340DriverService.BundledInstallerPath() == null || Window == null) return;
+
+            var confirm = new Views.ConfirmWindow(
+                Services.I18n.T("Ch340.Title"),
+                Services.I18n.T("Ch340.Msg"),
+                Services.I18n.T("Common.Install"));
+            var install = await confirm.ShowDialog<bool>(Window);
+
+            if (!install)
+            {
+                Store.Settings.Ch340Prompted = true;   // 拒绝过就不再弹，菜单里仍有手动入口
+                Store.Save();
+                return;
+            }
+
+            LaunchCh340Installer();
+        }
+        catch (Exception ex)
+        {
+            Services.HotKeyService.Log("CheckCh340Driver: " + ex);
+        }
+    }
+
+    /// <summary>运行随程序分发的 ch341ser.exe（UAC 提权），退出后提示重插设备。</summary>
+    public async void LaunchCh340Installer()
+    {
+        try
+        {
+            var path = Services.Ch340DriverService.BundledInstallerPath();
+            if (path == null || Window == null)
+            {
+                Toasts.Notify("CH340", Services.I18n.T("QuickPaste.LoadFail"), false);
+                return;
+            }
+
+            var psi = new System.Diagnostics.ProcessStartInfo(path)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WorkingDirectory = System.IO.Path.GetDirectoryName(path)!,
+            };
+            var proc = System.Diagnostics.Process.Start(psi);
+            if (proc == null) return;
+
+            await proc.WaitForExitAsync();
+
+            if (Services.Ch340DriverService.IsInstalled())
+            {
+                Toasts.Notify(Services.I18n.T("Ch340.InstallDone"),
+                    Services.I18n.T("Ch340.InstallDoneMsg"), true);
+                _ = Monitor.ScanNowAsync();
+            }
+            else
+            {
+                Toasts.Notify(Services.I18n.T("Common.Install"),
+                    Services.I18n.T("Ch340.NotInstalledYet"), false);
+            }
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // 用户在 UAC 里取消：不算错误，静默即可
+        }
+        catch (Exception ex)
+        {
+            Services.HotKeyService.Log("LaunchCh340Installer: " + ex);
+        }
     }
 
     /// <summary>重启应用（语言切换用）：新进程带 --restart，会等旧实例释放单例锁。</summary>
