@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>pt</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 直接复用 V2 的协议与服务源码，保证测的就是实际代码 -->
+    <Compile Include="Program.cs" />
+    <Compile Include="..\ArchivumU_v2\Models\ProtocolModels.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\Protocol.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\DeviceSession.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\DeviceApi.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\P2Frame.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\BinaryApi.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\LowCrypto.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\ConfigStore.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\BackupService.cs" />
+    <Compile Include="..\ArchivumU_v2\Services\AccessGuard.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="10.0.9" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.UnlockWindow"
+        Title="ArchivumU · 解锁"
+        Width="430" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBg}">
+
+  <StackPanel Margin="30,28" Spacing="14">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Border Width="44" Height="44" CornerRadius="12" Background="#132430">
+        <TextBlock Text="🔑" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="h2" Text="ArchivumU · 密钥保险库" />
+        <TextBlock x:Name="ModeHint" Classes="muted" Text="请输入本机访问口令" />
+      </StackPanel>
+    </StackPanel>
+
+    <TextBlock x:Name="DescriptionText" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,0"
+               Text="这是打开上位机本身的本机口令，与设备密码相互独立。" />
+
+    <TextBox x:Name="PwdBox" PasswordChar="●" Watermark="访问口令（至少 6 位）"
+             KeyDown="OnKeyDown" Margin="0,4,0,0" />
+
+    <TextBox x:Name="Pwd2Box" PasswordChar="●" Watermark="再次输入口令"
+             IsVisible="False" KeyDown="OnKeyDown" />
+
+    <CheckBox x:Name="RememberCheck" Content="本机记住 30 天，不再询问" IsChecked="True" />
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
+               IsVisible="False" TextWrapping="Wrap" />
+
+    <Button x:Name="SubmitBtn" Classes="primary" Content="解锁" HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center" Padding="0,10" Click="OnSubmit" Margin="0,4,0,0" />
+
+    <TextBlock x:Name="FooterHint" Classes="dim" TextWrapping="Wrap" Margin="0,6,0,0"
+               Text="忘记口令？删除 %AppData%\ArchivumU_v2\credentials.json 后可重新设置（设备数据不受影响）。" />
+  </StackPanel>
+</Window>

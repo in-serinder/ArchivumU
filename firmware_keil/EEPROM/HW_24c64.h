@@ -12,8 +12,13 @@
 #define IC0_WP  P54
 #define IC1_WP  P55
 
-extern uint8_t EEPROM_ADDR;   // 8位I2C写地址：#0=0xA0, #1=0xA2
-extern uint8_t I2C_Err;       // 0=OK, 1=DevAddrNACK 2=AddrHiNACK 3=AddrLoNACK 4=DataNACK 5=ReadAddrNACK
+/* 24C64 页大小 32 字节：页写不能跨页边界 */
+#define EEPROM_PAGE_SIZE   32
+
+extern uint8_t EEPROM_ADDR;   // 8位I2C写地址：#0=0xA0, #1=0xA2（由 I2C_Init 赋值）
+extern uint8_t I2C_Err;       // 0=OK 1=DevAddrNACK 2=AddrHiNACK 3=AddrLoNACK 4=DataNACK 5=ReadAddrNACK 6=总线超时
+extern uint8_t I2C_Sel;       // 实测可用的 P_SW2.I2C_S 引脚组(0~3)
+extern uint8_t I2C_Found;     // 1 = 有器件应答；0 = 四组全无应答
 
 void I2C_Init(void);
 void I2C_Start(void);
@@ -25,6 +30,10 @@ void I2C_SendAck(bit ack);
 
 void EEPROM_WriteByte(uint16_t addr, uint8_t dat);
 uint8_t EEPROM_ReadByte(uint16_t addr);
+/* 顺序读：一次 I2C 事务读完 len 个字节（地址自增）。
+ * 读连续字段（键索引 13B、块目录 37B、配置区）必须用它，
+ * 逐字节读会把事务开销放大 3~4 倍。返回 1 成功。 */
+uint8_t EEPROM_ReadBytes(uint16_t addr, uint8_t *buf, uint8_t len);
 void EEPROM_SetAddress(uint16_t addr);  // 入参:7位设备地址(0x50/#0, 0x51/#1)，内部左移1位成8位写地址
 void EEPROM_Fill(uint16_t addr, uint16_t size, uint8_t byte);  // 从addr起连续写size字节
 

@@ -62,12 +62,11 @@ void CMD_ECHO(void);
 void CMD_INFO(void);
 
 /*
- * AT+STATUS
- * 返回：STATUS+<当前任务>
- *   0 空闲  1 格式化  2 读取    3 写入    4 创建
- *   5 删除  6 更新    7 全获取  8 位图整理 9 统计刷新
+ * AT+STATUS —— 已移除
+ * 原来的"任务状态码"机制（s_task + TASK_* 宏）只用于这条指令，而上位机
+ * 早已不再解析 STATUS 前缀（见 ParserCoreModel / ParserMiscModel 的说明），
+ * 保留它等于每条命令进出都多写一次全局变量。现在发 AT+STATUS 会回 ERR+4。
  */
-void CMD_STATUS(void);
 
 /*
  * AT+USAGE
@@ -356,7 +355,7 @@ void CMD_BATCH_DELETE(char *block_id, char *count);
  *   DATA+<数据>           字符串数据
  *   ERR+<错误码>          错误
  *   INFO+<...>            设备信息
- *   STATUS+<任务码>       当前任务
+ *   （STATUS+ 前缀已废弃，固件不再返回）
  *   RESULT+<结果>         0成功 1失败
  *   AUTH+<验证结果>       0成功 1失败 2未设置密码
  *   USAGE+<...>           使用统计
@@ -366,19 +365,8 @@ void CMD_BATCH_DELETE(char *block_id, char *count);
 
 /* 错误码定义见 StorageMgr.h (ERR_*) */
 
-/* 状态任务码 */
-#define TASK_IDLE               0   /* 空闲 */
-#define TASK_FORMAT             1   /* 格式化 */
-#define TASK_READ               2   /* 读取 */
-#define TASK_WRITE              3   /* 写入 */
-#define TASK_CREATE             4   /* 创建 */
-#define TASK_DELETE             5   /* 删除 */
-#define TASK_UPDATE             6   /* 更新 */
-#define TASK_GET_ALL            7   /* 全获取 */
-#define TASK_DEFRAG             8   /* 位图整理 */
-#define TASK_REFRESH            9   /* 统计刷新 */
-#define TASK_ENC_SET            10  /* 加密设置 */
-#define TASK_BATCH              11  /* 批量操作 */
+/* 状态任务码(TASK_*)已移除：AT+STATUS 不再实现，上位机也不再解析 STATUS 前缀，
+ * 需要任务进度请改用上位机侧按指令发/收自行计时。 */
 
 /* ================================================================
  * 九、内部辅助

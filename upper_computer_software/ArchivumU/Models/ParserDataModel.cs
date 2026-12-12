@@ -322,7 +322,15 @@ namespace ArchivumU.Models
             {
                 return Array.Empty<string>();
             }
-            return content.Split('|');
+
+            // ★ 协议里两处分隔符不一样，别只按 '|' 拆：
+            //   - 块与块之间：'|'   → DATA+[set;1](...)|[test;2](...)
+            //   - 同一块内的键值对：','  → (user=a,password=b,help=c)
+            //   固件 CMD_EmitBlockKv() 用的是逗号（见 CommandParser.c）。
+            //   原来这里只 Split('|')，于是同一个块里的多个键值对会挤成一条，
+            //   界面上显示成「键: user 值: a,password=b,help=c」。
+            //   注意：值里若含逗号仍会被误拆（协议没有转义机制），属于已知限制。
+            return content.Split(new[] { '|', ',' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
         /// <summary>通用结果包装（内部使用）。</summary>

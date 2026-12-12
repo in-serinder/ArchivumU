@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.InitDeviceWindow"
+        Title="初始化设备" Width="560" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock x:Name="HeaderText" Classes="h2" Text="初始化设备" />
+    <TextBlock x:Name="LeadText" Classes="muted" TextWrapping="Wrap"
+               Text="这台设备还没有初始化。初始化会清空两片存储芯片（约 4 秒），之后才能创建分组与凭据。" />
+
+    <Border Background="#2A2012" BorderBrush="#4A3A1E" BorderThickness="1" CornerRadius="8" Padding="12">
+      <TextBlock FontSize="12" Foreground="#F5C451" TextWrapping="Wrap"
+                 Text="⚠ 初始化会抹掉设备上所有已有数据，且不可恢复。" />
+    </Border>
+
+    <TextBlock Classes="muted" Text="设备名称" Margin="0,4,0,-6" />
+    <TextBox x:Name="NameBox" Watermark="例如：我的保险库（最多 17 字节）" />
+
+    <Grid ColumnDefinitions="*,*" Margin="0,4,0,-6">
+      <TextBlock Grid.Column="0" Classes="muted" Text="设备密码（可留空）" />
+      <TextBlock Grid.Column="1" Classes="muted" Text="确认密码" />
+    </Grid>
+    <Grid ColumnDefinitions="*,*">
+      <TextBox Grid.Column="0" x:Name="PwdBox" PasswordChar="●" Margin="0,0,8,0" Watermark="不填 = 不启用密码" />
+      <TextBox Grid.Column="1" x:Name="Pwd2Box" PasswordChar="●" Watermark="再输入一次" />
+    </Grid>
+
+    <Grid ColumnDefinitions="*,*" Margin="0,8,0,0">
+      <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,8,0">
+        <TextBlock Classes="muted" Text="加密算法（加密在上位机执行，设备只存密文）"
+                   TextWrapping="Wrap" />
+        <ComboBox x:Name="AlgoBox" HorizontalAlignment="Stretch" />
+        <TextBlock x:Name="AlgoHint" Classes="dim" FontSize="11" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Classes="muted" Text="0x50 配置/索引片容量" />
+        <ComboBox x:Name="Chip0Box" HorizontalAlignment="Stretch" />
+        <TextBlock Classes="muted" Text="0x51 数据片容量" />
+        <ComboBox x:Name="Chip1Box" HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </Grid>
+
+    <Border Background="#141A22" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            CornerRadius="8" Padding="10">
+      <TextBlock Classes="dim" FontSize="11" TextWrapping="Wrap"
+                 Text="0x50（配置片）最大 24C512；0x51（数据片）可到 24C1024（128KB，17 位地址）。24C1024 的 A0/A1 引脚被第 17 位占用，同一总线只能挂一片，所以只允许放在 0x51。" />
+    </Border>
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
+               IsVisible="False" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+      <Button Content="取消" Click="OnCancel" />
+      <Button x:Name="OkButton" Classes="primary" Content="开始初始化" Click="OnOk" />
+    </StackPanel>
+  </StackPanel>
+</Window>

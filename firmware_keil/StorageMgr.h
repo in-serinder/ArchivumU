@@ -315,8 +315,10 @@ typedef struct {
  * 返回值为 ERR_* 或具体序号；缓冲类接口由调用方提供内存。
  * ============================================================ */
 void     StorageMgr_Init(void);
-int      StorageMgr_InitDevice(const char *name, const char *pass,
-                               uint8_t data_size_code);
+/* 只负责按容量代码初始化两片 EEPROM 的裸布局；
+ * 设备名与密码摘要由 ConfigMgr 负责，因此本接口不再接收 name/pass
+ * （旧签名里的这两个形参从来没有被使用过，只会让 C51 报 C280）。 */
+int      StorageMgr_InitDevice(uint8_t data_size_code);
 void     StorageMgr_InitDataHead(uint16_t total, uint8_t size_code);
 void     StorageMgr_Format_BlockZone(void);
 void     StorageMgr_Format_EEPROMZone(void);

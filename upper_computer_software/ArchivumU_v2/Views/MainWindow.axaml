@@ -1,0 +1,393 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
+        x:Class="ArchivumU_v2.Views.MainWindow"
+        Title="{Binding [Main.Title], Source={x:Static loc:I18nSource.Instance}}"
+        Width="1220" Height="800" MinWidth="1020" MinHeight="660"
+        Background="{StaticResource WindowBg}"
+        Icon="avares://ArchivumU_v2/Assets/app.ico"
+        Closing="OnWindowClosing">
+  <Window.Resources>
+    <StreamGeometry x:Key="GearIcon">M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z</StreamGeometry>
+  </Window.Resources>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- ================= 顶栏 ================= -->
+    <Border Grid.Row="0" Height="62" Background="#10151D"
+            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="9" Background="#132430">
+            <TextBlock Text="🔑" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="ArchivumU" FontSize="15" FontWeight="Bold" />
+            <TextBlock Classes="dim" Text="{Binding [Main.Subtitle], Source={x:Static loc:I18nSource.Instance}}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="ghost" Content="{Binding [Main.Btn.Scan], Source={x:Static loc:I18nSource.Instance}}" Click="OnScanPorts" />
+          <Button Classes="ghost" Content="{Binding [Main.Btn.Manual], Source={x:Static loc:I18nSource.Instance}}" Click="OnManualConnect" />
+          <Button Classes="ghost" Content="{Binding [Main.Btn.ToTray], Source={x:Static loc:I18nSource.Instance}}" Click="OnHideToTray" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ================= 主体 ================= -->
+    <Grid Grid.Row="1" ColumnDefinitions="280,*" Margin="16">
+
+      <!-- ========== 侧栏：设备 ========== -->
+      <Border Grid.Column="0" Classes="card" Padding="10" Margin="0,0,14,0">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="6,4,4,10">
+            <TextBlock Classes="muted" Text="{Binding [Main.Devices], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Classes="chip" Background="#16202C">
+              <TextBlock Text="{Binding Devices.Count}" FontSize="11" />
+            </Border>
+          </Grid>
+
+          <ListBox Grid.Row="1" x:Name="DeviceListBox"
+                   ItemsSource="{Binding Devices}"
+                   SelectedItem="{Binding SelectedDevice, Mode=TwoWay}"
+                   Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Width="34" Height="34" CornerRadius="9" Background="#1B2230">
+                    <TextBlock Text="{Binding Initial}" FontSize="14" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="dim" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
+                    <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" HorizontalAlignment="Right" />
+                    <TextBlock Classes="dim" Text="{Binding StatusText}" HorizontalAlignment="Right" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <StackPanel Grid.Row="2" Margin="4,10,4,4" Spacing="7">
+            <TextBlock Classes="dim" TextWrapping="Wrap"
+                       Text="{Binding [Main.Hint.Sidebar], Source={x:Static loc:I18nSource.Instance}}" />
+
+            <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,4" />
+
+            <!-- 设置入口（左下角）：内联配置项已全部移入「设置」弹窗 -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+              <Button Classes="ghost" Content="{Binding [Main.Btn.ShowHistory], Source={x:Static loc:I18nSource.Instance}}" Click="OnShowHistory"
+                      HorizontalContentAlignment="Left" Padding="10,6" />
+              <Button Grid.Column="1" Classes="icon" Click="OnOpenSettings"
+                      ToolTip.Tip="设置（语言 / 开机自启 / 快捷键 / 备份）" Padding="8">
+                <PathIcon Width="18" Height="18" Data="{StaticResource GearIcon}" />
+              </Button>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ========== 右侧：内容 ========== -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+
+        <!-- 设备头 -->
+        <Border Grid.Row="0" Classes="card" Padding="18,14">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Classes="h1" Text="{Binding DeviceTitle}" />
+                <Border Classes="chip" Background="#16202C">
+                  <TextBlock Text="{Binding SelectedDevice.EncryptionDisplay}" FontSize="11" />
+                </Border>
+                <Border Classes="chip" Background="#16202C">
+                  <!-- 固件号与协议号一起显示：字段宽度跟着协议走，排错时第一眼看这个 -->
+                  <TextBlock Text="{Binding SelectedDevice.VersionText}" FontSize="11"
+                             FontFamily="Consolas, monospace" />
+                </Border>
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{Binding KeyCountSummary}"
+                         IsVisible="{Binding HasDevice}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="primary" Content="{Binding [Main.Btn.Refresh], Source={x:Static loc:I18nSource.Instance}}" Click="OnRefresh" IsVisible="{Binding HasDevice}" />
+              <Button Content="{Binding [Main.Btn.Unlock], Source={x:Static loc:I18nSource.Instance}}" Click="OnUnlock" IsVisible="{Binding AuthBannerVisible}" />
+              <Button Content="{Binding [Main.Btn.Init], Source={x:Static loc:I18nSource.Instance}}" Click="OnInitDevice" IsVisible="{Binding NeedsInit}" />
+
+              <Button Content="{Binding [Main.Btn.More], Source={x:Static loc:I18nSource.Instance}}" IsVisible="{Binding HasDevice}">
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Width="240" Spacing="4">
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.ExportBackup], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnExportBackup" />
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.RestoreBackup], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnRestoreBackup" />
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.Defrag], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnDefragDevice" />
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.Format], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnFormatDevice" />
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.Reinit], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnReinitDevice" />
+                      <Button Classes="ghost" Content="{Binding [Main.Menu.Clone], Source={x:Static loc:I18nSource.Instance}}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Click="OnCloneDevice" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+
+              <Button Classes="danger" Content="{Binding [Main.Btn.Disconnect], Source={x:Static loc:I18nSource.Instance}}" Click="OnDisconnect" IsVisible="{Binding HasDevice}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- 容量卡片 -->
+        <Border Grid.Row="1" Classes="card" Padding="18,16" Margin="0,12,0,0"
+                IsVisible="{Binding HasDevice}">
+          <Grid ColumnDefinitions="1.15*,*">
+            <StackPanel Grid.Column="0" Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="muted" Text="{Binding [Main.Storage.Title], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="muted"
+                           Text="{Binding SelectedDevice.UsagePercent, StringFormat={}{0}%}" />
+              </Grid>
+
+              <ProgressBar Value="{Binding SelectedDevice.UsagePercent}" Maximum="100" Height="10" />
+
+              <Grid ColumnDefinitions="*,*,*,*" Margin="0,2,0,0">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="value" Text="{Binding SelectedDevice.UsedText}" />
+                  <TextBlock Classes="dim" Text="{Binding [Main.Storage.Used], Source={x:Static loc:I18nSource.Instance}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Classes="value" Text="{Binding SelectedDevice.FreeText}" />
+                  <TextBlock Classes="dim" Text="{Binding [Main.Storage.Free], Source={x:Static loc:I18nSource.Instance}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                  <TextBlock Classes="value" Text="{Binding SelectedDevice.TotalText}" />
+                  <TextBlock Classes="dim" Text="{Binding [Main.Storage.Total], Source={x:Static loc:I18nSource.Instance}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Spacing="2">
+                  <TextBlock Classes="value" Text="{Binding SelectedDevice.BlockCountText}" />
+                  <TextBlock Classes="dim" Text="{Binding [Main.Storage.Blocks], Source={x:Static loc:I18nSource.Instance}}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="26,0,0,0" Spacing="10">
+              <TextBlock Classes="muted" Text="{Binding [Main.Storage.Overview], Source={x:Static loc:I18nSource.Instance}}" />
+              <WrapPanel>
+                <Border Classes="chip" Margin="0,0,8,8">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="dim" Text="{Binding [Main.Storage.Keys], Source={x:Static loc:I18nSource.Instance}}" />
+                    <TextBlock Text="{Binding SelectedDevice.KeyCountText}" FontSize="11" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="chip" Margin="0,0,8,8">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="dim" Text="{Binding [Main.Storage.Enc], Source={x:Static loc:I18nSource.Instance}}" />
+                    <TextBlock Text="{Binding SelectedDevice.EncryptionDisplay}" FontSize="11" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="chip" Margin="0,0,8,8">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="dim" Text="{Binding [Main.Storage.Port], Source={x:Static loc:I18nSource.Instance}}" />
+                    <TextBlock Text="{Binding SelectedDevice.Port}" FontSize="11" FontWeight="SemiBold"
+                               FontFamily="Consolas, monospace" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="chip" Margin="0,0,8,8">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="7" Height="7" Fill="{Binding SelectedDevice.StatusBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding SelectedDevice.StatusText}" FontSize="11" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+
+              <Border Background="#141C26" CornerRadius="8" Padding="10" IsVisible="{Binding AuthBannerVisible}">
+                <TextBlock FontSize="12" Foreground="#F5C451" TextWrapping="Wrap"
+                           Text="{Binding [Main.AuthBanner], Source={x:Static loc:I18nSource.Instance}}" />
+              </Border>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- 分组 + 凭据 -->
+        <Grid Grid.Row="2" ColumnDefinitions="246,*" Margin="0,12,0,0"
+              IsVisible="{Binding HasDevice}">
+
+          <Border Grid.Column="0" Classes="card" Padding="10">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="6,2,4,8">
+                <TextBlock Classes="h2" Text="{Binding [Main.Blocks], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="icon" Content="＋"
+                        ToolTip.Tip="新建分组" Click="OnAddBlock"
+                        IsEnabled="{Binding CanEdit}" />
+              </Grid>
+
+              <ListBox Grid.Row="1" x:Name="BlockListBox"
+                       ItemsSource="{Binding Blocks}"
+                       SelectedItem="{Binding SelectedBlock, Mode=TwoWay}"
+                       Background="Transparent">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Classes="dim" Text="{Binding IdText}" />
+                          <TextBlock Classes="dim" Text="{Binding LastOpenText}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <Border Grid.Column="1" Classes="chip" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CountText}" FontSize="11" />
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="4,10,4,2">
+                <Button Classes="ghost" Content="{Binding [Main.Btn.Rename], Source={x:Static loc:I18nSource.Instance}}" IsEnabled="{Binding HasBlock}" Click="OnRenameBlock" />
+                <Button Classes="danger" Content="{Binding [Main.Btn.Delete], Source={x:Static loc:I18nSource.Instance}}" IsEnabled="{Binding HasBlock}" Click="OnDeleteBlock" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Grid.Column="1" Classes="card" Margin="12,0,0,0" Padding="14">
+            <Grid RowDefinitions="Auto,Auto,*">
+
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="4,0,4,10">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="h2" Text="{Binding SelectedBlockTitle}" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="dim" Text="{Binding SelectedBlockSummary}" />
+                    <TextBlock Classes="dim" Text="·" />
+                    <TextBlock Classes="dim" Text="{Binding [Main.LastOpen], Source={x:Static loc:I18nSource.Instance}}" />
+                    <TextBlock Classes="dim" Text="{Binding LastOpenText}" />
+                  </StackPanel>
+                </StackPanel>
+                <TextBox Grid.Column="1" Width="220" Watermark="{Binding [Main.SearchPlaceholder], Source={x:Static loc:I18nSource.Instance}}"
+                         Text="{Binding SearchText, Mode=TwoWay}" Margin="0,0,8,0" />
+                <Button Grid.Column="2" Classes="primary" Content="{Binding [Main.Btn.NewKey], Source={x:Static loc:I18nSource.Instance}}"
+                        Click="OnAddKey" IsEnabled="{Binding CanEdit}" />
+              </Grid>
+
+              <Border Grid.Row="1" Background="#121821" CornerRadius="8" Padding="12,8">
+                <Grid ColumnDefinitions="1.4*,2*,160">
+                  <TextBlock Classes="dim" Text="{Binding [Main.Storage.Keys], Source={x:Static loc:I18nSource.Instance}}" />
+                  <TextBlock Grid.Column="1" Classes="dim" Text="{Binding [Main.Value], Source={x:Static loc:I18nSource.Instance}}" />
+                  <TextBlock Grid.Column="2" Classes="dim" Text="{Binding [Main.Actions], Source={x:Static loc:I18nSource.Instance}}" HorizontalAlignment="Center" />
+                </Grid>
+              </Border>
+
+              <ScrollViewer Grid.Row="2" Margin="0,4,0,0">
+                <ItemsControl ItemsSource="{Binding Keys}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="12,10">
+                        <Grid ColumnDefinitions="1.4*,2*,160">
+                          <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Key}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Classes="dim" Text="{Binding ValueLengthText}" />
+                              <TextBlock Classes="dim" Foreground="#F5C451" Text="{Binding CipherBadge}" />
+                              <TextBlock Classes="dim" Text="{Binding TimeText}" />
+                            </StackPanel>
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Classes="mono" Text="{Binding DisplayValue}"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Button Classes="icon" Content="{Binding RevealGlyph}" Click="OnRevealKey" />
+                            <Button Classes="icon" Content="{Binding [Main.Btn.Copy], Source={x:Static loc:I18nSource.Instance}}" Click="OnCopyKey" />
+                            <Button Classes="icon" Content="{Binding [Main.Btn.Edit], Source={x:Static loc:I18nSource.Instance}}" Click="OnEditKey" />
+                            <Button Classes="icon" Content="{Binding [Main.Btn.Delete], Source={x:Static loc:I18nSource.Instance}}" Click="OnDeleteKey" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+
+              <StackPanel Grid.Row="2" IsVisible="{Binding NoKeysVisible}"
+                          VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                <TextBlock Text="🔒" FontSize="26" HorizontalAlignment="Center" Opacity="0.6" />
+                <TextBlock Classes="muted" HorizontalAlignment="Center"
+                           Text="{Binding [Main.EmptyBlock], Source={x:Static loc:I18nSource.Instance}}" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="2" IsVisible="{Binding NoBlocksVisible}"
+                          VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                <TextBlock Text="🗂" FontSize="26" HorizontalAlignment="Center" Opacity="0.6" />
+                <TextBlock Classes="muted" HorizontalAlignment="Center"
+                           Text="{Binding [Main.EmptyBlocks], Source={x:Static loc:I18nSource.Instance}}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- 锁定遮罩：未通过设备密码验证时盖住分组/凭据区域 -->
+          <Border Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding LockedVisible}"
+                  Background="#0E1117" CornerRadius="12"
+                  BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+              <Border Width="58" Height="58" CornerRadius="16" Background="#241F14" HorizontalAlignment="Center">
+                <TextBlock Text="🔐" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Classes="h1" HorizontalAlignment="Center" Text="{Binding [Main.LockedTitle], Source={x:Static loc:I18nSource.Instance}}" />
+              <TextBlock Classes="muted" HorizontalAlignment="Center"
+                         Text="{Binding [Main.LockedDesc], Source={x:Static loc:I18nSource.Instance}}" />
+              <Button Classes="primary" Content="{Binding [Main.Btn.UnlockDevice], Source={x:Static loc:I18nSource.Instance}}" HorizontalAlignment="Center"
+                      Padding="22,8" Click="OnUnlock" Margin="0,4,0,0" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 空状态（没有设备） -->
+        <Border Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding EmptyHintVisible}"
+                Background="{StaticResource PanelBg}" CornerRadius="12"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" MaxWidth="460">
+            <Border Width="64" Height="64" CornerRadius="18" Background="#132430" HorizontalAlignment="Center">
+              <TextBlock Text="🔑" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Classes="h1" HorizontalAlignment="Center" Text="{Binding [Main.PlugTitle], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="{Binding [Main.PlugDesc], Source={x:Static loc:I18nSource.Instance}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+              <Button Classes="primary" Content="{Binding [Main.Btn.Scan], Source={x:Static loc:I18nSource.Instance}}" Click="OnScanPorts" />
+              <Button Classes="ghost" Content="{Binding [Main.Btn.Manual], Source={x:Static loc:I18nSource.Instance}}" Click="OnManualConnect" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- ================= 状态栏 ================= -->
+    <Border Grid.Row="2" Height="32" Background="#0B0F15"
+            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" VerticalAlignment="Center" />
+          <TextBlock Classes="dim" Text="{Binding StatusText}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                    VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0">
+          <TextBlock Classes="dim" Text="{Binding BusyText}" IsVisible="{Binding IsBusy}" />
+          <ProgressBar IsIndeterminate="True" Width="90" Height="3" IsVisible="{Binding IsBusy}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Classes="dim" Text="{Binding AppVersion}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

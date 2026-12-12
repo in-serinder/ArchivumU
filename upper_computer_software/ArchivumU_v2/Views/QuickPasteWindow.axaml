@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
+        x:Class="ArchivumU_v2.Views.QuickPasteWindow"
+        Title="{Binding [QuickPaste.Title], Source={x:Static loc:I18nSource.Instance}}" Width="480" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        Topmost="True" Background="{StaticResource WindowBg}">
+
+  <StackPanel Margin="20" Spacing="12">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Classes="h2" Text="{Binding [QuickPaste.Title], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="icon" Content="✕" Click="OnClose" ToolTip.Tip="关闭 (Esc)" />
+    </Grid>
+    <TextBlock Classes="muted" TextWrapping="Wrap"
+               Text="{Binding [QuickPaste.Desc], Source={x:Static loc:I18nSource.Instance}}" />
+
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,2">
+      <TextBlock Text="{Binding [QuickPaste.Device], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <ComboBox x:Name="DeviceBox" Grid.Column="1" MinWidth="360" SelectionChanged="OnDeviceChanged" />
+      <TextBlock Grid.Row="1" Text="{Binding [QuickPaste.Block], Source={x:Static loc:I18nSource.Instance}}" VerticalAlignment="Center" Margin="0,10,10,0" />
+      <ComboBox x:Name="BlockBox" Grid.Row="1" Grid.Column="1" MinWidth="360" Margin="0,10,0,0"
+                SelectionChanged="OnBlockChanged" />
+    </Grid>
+
+    <ListBox x:Name="KeyList" MinHeight="140" MaxHeight="220"
+             SelectionChanged="OnKeySelected">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding Key}" FontWeight="SemiBold" Width="140"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="dim" Text="{Binding Meta}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock x:Name="HintText" Classes="muted" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="{Binding [QuickPaste.CopyOnly], Source={x:Static loc:I18nSource.Instance}}" Click="OnCopyOnly" />
+      <Button Classes="primary" Content="{Binding [QuickPaste.PastePassword], Source={x:Static loc:I18nSource.Instance}} (Ctrl+V)" Click="OnPaste" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,29 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ArchivumU_v2.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <Color x:Key="WindowBgColor">#0E1117</Color>
+    <SolidColorBrush x:Key="WindowBg" Color="#0E1117" />
+    <SolidColorBrush x:Key="PanelBg" Color="#151A22" />
+    <SolidColorBrush x:Key="PanelBg2" Color="#1B2230" />
+    <SolidColorBrush x:Key="PanelBg3" Color="#222B3A" />
+    <SolidColorBrush x:Key="LineBrush" Color="#232B36" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#E6EDF5" />
+    <SolidColorBrush x:Key="TextMuted" Color="#8B98A9" />
+    <SolidColorBrush x:Key="TextDim" Color="#5F6B7C" />
+    <SolidColorBrush x:Key="Accent" Color="#38D6FF" />
+    <SolidColorBrush x:Key="AccentDim" Color="#1E7F97" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#1A2C38" />
+    <SolidColorBrush x:Key="Success" Color="#3DDC97" />
+    <SolidColorBrush x:Key="Warn" Color="#F5A524" />
+    <SolidColorBrush x:Key="Danger" Color="#FF5C5C" />
+    <SolidColorBrush x:Key="Violet" Color="#9B8CFF" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://ArchivumU_v2/Styles/Theme.axaml" />
+  </Application.Styles>
+</Application>

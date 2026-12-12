@@ -175,6 +175,24 @@ public class ConfigJsonService
         return true;
     }
 
+    /// <summary>
+    /// 按端口号删除设备配置。
+    /// 端口才是设备的真正主键（设备名允许被用户重命名），删除设备时优先用这个重载。
+    /// </summary>
+    public bool DeleteDeviceByPort(string port)
+    {
+        if (string.IsNullOrEmpty(port))
+            return false;
+
+        var config = LoadDeviceList();
+        int removed = config.SaveDeviceList.RemoveAll(d => d.Port == port);
+        if (removed == 0)
+            return false;
+
+        SaveDeviceList(config);
+        return true;
+    }
+
     /// <summary>根据名称获取设备配置</summary>
     public DeviceConfig? GetDeviceByName(string deviceName)
     {

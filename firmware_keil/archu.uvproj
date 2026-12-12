@@ -324,7 +324,7 @@
               <MiscControls></MiscControls>
               <Define></Define>
               <Undefine></Undefine>
-              <IncludePath>.\EEPROM;.\Serial;.\Security</IncludePath>
+              <IncludePath>.\;.\EEPROM;.\Serial;.\Security</IncludePath>
             </VariousControls>
           </C51>
           <Ax51>
@@ -380,6 +380,16 @@
               <FileName>main.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\main.c</FilePath>
+            </File>
+            <File>
+              <FileName>BuildCfg.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\BuildCfg.h</FilePath>
+            </File>
+            <File>
+              <FileName>STARTUP.A51</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\STARTUP.A51</FilePath>
             </File>
           </Files>
         </Group>

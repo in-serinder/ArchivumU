@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
+        x:Class="ArchivumU_v2.Views.BackupExportWindow"
+        Title="{Binding [Backup.ExportTitle], Source={x:Static loc:I18nSource.Instance}}" Width="470" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <StackPanel Margin="24" Spacing="14">
+    <TextBlock Classes="h2" Text="{Binding [Backup.ExportTitle], Source={x:Static loc:I18nSource.Instance}}" />
+    <TextBlock Classes="muted" TextWrapping="Wrap"
+               Text="备份包含全部分组参数与凭据的明文内容。恢复时按目标设备自己的加密算法重新加密，所以备份可以跨设备、跨算法使用。" />
+
+    <CheckBox x:Name="EncryptCheck" Content="加密备份文件（AES-256-GCM，密码错误时无法打开）"
+              IsChecked="True" Click="OnEncryptChanged" />
+
+    <StackPanel x:Name="PwdPanel" IsVisible="True" Spacing="8">
+      <TextBox x:Name="PwdBox" PasswordChar="●" Watermark="备份文件密码（至少 6 位）" KeyDown="OnKeyDown" />
+      <TextBox x:Name="PwdBox2" PasswordChar="●" Watermark="再输入一次" KeyDown="OnKeyDown" />
+      <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                 Text="密码不保存在任何地方，忘了就解不开备份 —— 请务必记牢。" />
+    </StackPanel>
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
+               IsVisible="False" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+      <Button Content="{Binding [Common.Cancel], Source={x:Static loc:I18nSource.Instance}}" Click="OnCancel" />
+      <Button Classes="primary" Content="{Binding [Backup.PickFile], Source={x:Static loc:I18nSource.Instance}}" Click="OnOk" />
+    </StackPanel>
+  </StackPanel>
+</Window>

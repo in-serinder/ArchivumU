@@ -27,16 +27,19 @@ public partial class DeviceList : UserControl
     {
         InitializeComponent();
         DeviceListViewModel.Instance.RefuseDevice();
-        if (DeviceListViewModel.Instance.DeviceList.Count > 0)
-        {
-            DevListEmptyPlaceholder.IsVisible = false;
-        }
-        else
-        {
-            DevListEmptyPlaceholder.IsVisible = true;
-        }
+
         DataContext = this;
         LBDeviceList.ItemsSource = DeviceListViewModel.Instance.DeviceList;
+
+        // 列表增删（含"删除设备"）后同步空占位图的可见性
+        DeviceListViewModel.Instance.DeviceList.CollectionChanged += (_, _) => UpdateEmptyPlaceholder();
+        UpdateEmptyPlaceholder();
+    }
+
+    /// <summary>按列表是否为空切换「空列表」占位图。</summary>
+    private void UpdateEmptyPlaceholder()
+    {
+        DevListEmptyPlaceholder.IsVisible = DeviceListViewModel.Instance.IsEmpty;
     }
 
     // 单击：仅选中（记录选中设备），不触发连接
@@ -44,8 +47,14 @@ public partial class DeviceList : UserControl
     {
         if (LBDeviceList.SelectedItem is ArchivumDevice selectedDevice)
         {
+            // 让「删除设备 / 重命名」等菜单项能作用于"选中的设备"，而不只是"已连接的设备"
+            DeviceListViewModel.Instance.SelectedDevice = selectedDevice;
             HandleDeviceSelection(selectedDevice);
             DeviceSelected?.Invoke(this, selectedDevice);
+        }
+        else
+        {
+            DeviceListViewModel.Instance.SelectedDevice = null;
         }
     }
 

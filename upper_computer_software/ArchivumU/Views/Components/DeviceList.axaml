@@ -113,10 +113,13 @@
 </ListBox>
 </ScrollViewer>
 
-<!-- 空白占位，和列表同Grid层级居中覆盖 -->
+<!-- 空白占位，和列表同Grid层级居中覆盖。
+     可见性由 DeviceList.axaml.cs 的 UpdateEmptyPlaceholder() 统一维护：
+     本控件的 DataContext 是控件自身(this)，而 x:DataType 声明的是 DeviceListViewModel，
+     用 {Binding DeviceList.Count} 这类路径在编译绑定下取不到值（静默失效），
+     所以这里不挂 Binding，全部走代码，删到空列表时占位图才会正确出现。 -->
 <Border x:Name="DevListEmptyPlaceholder"
-Background="Transparent"
-IsVisible="{Binding DeviceList.Count}">
+Background="Transparent">
 <StackPanel Orientation="Vertical"
 HorizontalAlignment="Center"
 VerticalAlignment="Center"

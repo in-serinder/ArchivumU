@@ -1,4 +1,8 @@
 #include "StorageMgr.h"
+#include "BuildCfg.h"
+#if ARCHU_INIT_TRACE
+#include "Serial.h"        /* 仅用于 AT+INIT 分段打点，关掉开关后不引入依赖 */
+#endif
 
 /* ============================================================
  * StorageMgr —— 双 EEPROM 布局层
@@ -28,11 +32,13 @@ static void StorageMgr_WriteU16(uint16_t addr, uint16_t val) {
   EEPROM_WriteByte(addr + 1, (uint8_t)(val >> 8));
 }
 
+#if ARCHU_KEEP_UNUSED_API
 // 读 16 位小端
 static uint16_t StorageMgr_ReadU16(uint16_t addr) {
   return (uint16_t)EEPROM_ReadByte(addr) |
          ((uint16_t)EEPROM_ReadByte(addr + 1) << 8);
 }
+#endif /* ARCHU_KEEP_UNUSED_API */
 
 // 初始化存储器管理器
 void StorageMgr_Init(void) {
@@ -40,18 +46,19 @@ void StorageMgr_Init(void) {
 }
 
 // 初始化设备: 清零第一块并写入配置区, 返回 ERR_*
-// 密码摘要与设备名由 ConfigMgr 负责，这里只落盘布局裸字段（形参仅接口兼容）。
-int StorageMgr_InitDevice(const char *name, const char *pass, uint8_t data_size_code) {
+// 密码摘要与设备名由 ConfigMgr 负责，这里只落盘布局裸字段。
+int StorageMgr_InitDevice(uint8_t data_size_code) {
   uint16_t total;
 
-  /* 形参 name / pass 仅保持接口兼容，本层不处理，用(void)标记意图（C275 已在文件头屏蔽） */
-  (void)name;
-  (void)pass;
   total = StorageMgr_SizeCodeToBytes(data_size_code);
   if (total == 0) return ERR_SIZE_CODE_INVALID;
 
   EEPROM_SetAddress(IC_0_24C64);
   EEPROM_Fill(0, DEV_EEPROM_SIZE, 0x00);
+
+#if ARCHU_INIT_TRACE
+  Uart1_SendString("<I2a>"); Uart1_SendString("\r\n");
+#endif
 
   EEPROM_WriteByte(CFG_ADDR_FLAGS, FLAG_INITIALIZED);
   EEPROM_WriteByte(CFG_ADDR_ENC_ALGO, ENC_ALGO_NONE);
@@ -77,6 +84,11 @@ int StorageMgr_InitDevice(const char *name, const char *pass, uint8_t data_size_
   EEPROM_WriteByte(CFG_ADDR_KVIDX_ENTRY, (uint8_t)sizeof(kv_entry_t));
 
   StorageMgr_InitDataHead(total, data_size_code);
+
+#if ARCHU_INIT_TRACE
+  Uart1_SendString("<I2b>"); Uart1_SendString("\r\n");
+#endif
+
   return ERR_OK;
 }
 

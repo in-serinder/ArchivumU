@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.CloneWindow"
+        Title="克隆设备" Width="620" Height="580"
+        MinWidth="520" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <Grid Margin="22" RowDefinitions="Auto,Auto,*,Auto">
+
+    <StackPanel Grid.Row="0" Spacing="6">
+      <TextBlock Classes="h2" Text="克隆设备" />
+      <TextBlock Classes="muted" TextWrapping="Wrap"
+                 Text="把源设备的分组与凭据逐条复制到目标设备。值通过 RAW（十六进制字节）写入，'+'、',' 等字符不会被协议改写；目标已有同名分组时复用并增量写入。" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,14,0,10">
+      <StackPanel Spacing="6" Margin="0,0,10,0">
+        <TextBlock Classes="muted" Text="源设备（当前选中）" />
+        <Border Classes="card" Padding="10,8">
+          <TextBlock x:Name="SourceText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        </Border>
+        <TextBlock Classes="dim" Text="源设备必须已解锁" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Classes="muted" Text="目标端口" />
+        <ComboBox x:Name="PortBox" HorizontalAlignment="Stretch" />
+        <TextBox x:Name="PwdBox" PasswordChar="●" Watermark="目标设备密码（若已启用）" />
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="2" Classes="card" Padding="8">
+      <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
+        <TextBlock x:Name="LogText" Classes="mono" FontSize="12"
+                   TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" />
+      </ScrollViewer>
+    </Border>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
+      <TextBlock x:Name="StatusText" Grid.Column="0" Classes="dim" VerticalAlignment="Center"
+                 Text="选择目标端口后点击「开始克隆」" />
+      <Button Grid.Column="1" Content="关闭" Margin="0,0,8,0" Click="OnClose" />
+      <Button Grid.Column="2" x:Name="StartBtn" Classes="primary" Content="开始克隆" Click="OnStart" />
+    </Grid>
+  </Grid>
+</Window>

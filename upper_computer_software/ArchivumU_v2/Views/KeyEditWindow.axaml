@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.KeyEditWindow"
+        Title="凭据" Width="500" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <StackPanel Margin="24" Spacing="14">
+    <TextBlock x:Name="HeaderText" Classes="h2" Text="新建凭据" />
+    <TextBlock x:Name="BlockHint" Classes="muted" Text="所属分组：—" />
+
+    <TextBlock Classes="muted" Text="凭据名（账号 / 用途）" Margin="0,4,0,-8" />
+    <TextBox x:Name="KeyBox" Watermark="例如：gmail / 招商银行 / GitHub"
+             KeyDown="OnKeyDown" />
+
+    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,-8">
+      <TextBlock Grid.Column="0" Classes="muted" Text="值（密码 / 备注）" VerticalAlignment="Center" />
+      <CheckBox Grid.Column="1" x:Name="ShowCheck" Content="显示明文"
+                IsChecked="True" Checked="OnShowChanged" Unchecked="OnShowChanged" />
+    </Grid>
+    <TextBox x:Name="ValueBox" Watermark="内容会以明文存储在设备中"
+             AcceptsReturn="False" FontFamily="Consolas, monospace" />
+
+    <TextBlock Classes="dim" TextWrapping="Wrap"
+               x:Name="HintText" />
+
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12"
+               IsVisible="False" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+      <Button Content="取消" Click="OnCancel" />
+      <Button Classes="primary" Content="保存" Click="OnOk" />
+    </StackPanel>
+  </StackPanel>
+</Window>

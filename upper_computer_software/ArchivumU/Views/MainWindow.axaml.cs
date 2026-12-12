@@ -84,10 +84,15 @@ namespace ArchivumU.Views
 
         #region 设备菜单
 
-        // 移除设备（断开并清空当前连接）
+        // 移除设备：断开 + 从设备列表移除 + 删除本地配置
         private void MIRemoveDev_OnClick(object? sender, RoutedEventArgs e)
         {
-            var device = DeviceListViewModel.Instance.ConnectedDevice;
+            // 优先作用于「选中的设备」，没有再退回「已连接的设备」：
+            // 旧实现只认 ConnectedDevice，没双击连接过的设备点了菜单毫无反应，
+            // 而且只做了"断开"，设备项和 device_list.json 都还在，看起来像"删不掉"。
+            var device = DeviceListViewModel.Instance.SelectedDevice
+                         ?? DeviceListViewModel.Instance.ConnectedDevice;
+
             if (device == null)
             {
                 InfoDialogViewModel.Show(InfoDialogViewModel.InfoType.Warning,
@@ -95,14 +100,23 @@ namespace ArchivumU.Views
                 return;
             }
 
-            DeviceListViewModel.Instance.SetConnected(device.PortName, false);
-            DeviceDataViewModel.Instance.Clear();
+            string name = device.Name;
+            string port = device.PortName;
+            bool wasConnected = device.IsConnected;
+
+            DeviceListViewModel.Instance.RemoveDevice(device);
+
+            InfoDialogViewModel.Show(InfoDialogViewModel.InfoType.Success,
+                I18nViewModel.Instance.Remove,
+                $"{name}@{port}" + (wasConnected ? " (disconnected)" : string.Empty));
         }
 
         // 重命名设备（修改上位机配置里的设备名）
         private async void MIRenameDev_OnClick(object? sender, RoutedEventArgs e)
         {
-            var device = DeviceListViewModel.Instance.ConnectedDevice;
+            // 与「删除设备」一致：选中即可操作，不必先双击连接
+            var device = DeviceListViewModel.Instance.SelectedDevice
+                         ?? DeviceListViewModel.Instance.ConnectedDevice;
             if (device == null)
             {
                 InfoDialogViewModel.Show(InfoDialogViewModel.InfoType.Warning,

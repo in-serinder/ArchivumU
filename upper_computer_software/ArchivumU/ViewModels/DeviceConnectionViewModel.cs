@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using ArchivumU.Models;
+using ArchivumU.ViewModels;   // 新增设备后要刷新 DeviceListViewModel 里的列表
 
 namespace ArchivumU.Services;
 
@@ -169,6 +170,11 @@ public static class DeviceConnectionService
         else
         {
             service.AddDevice(record);
+            // 新设备落盘后必须重建列表，否则界面看不到它
+            // （列表只在 DeviceListViewModel.RefuseDevice() 里从 device_list.json 重建）。
+            // 已存在的设备走 UpdateDevice 分支，这里不刷新，避免每次连接都重建列表、
+            // 把用户的选中状态和滚动位置清掉。
+            DeviceListViewModel.Instance.RefuseDevice();
         }
 
         return record;

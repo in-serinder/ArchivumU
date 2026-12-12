@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.ToastWindow"
+        Width="368" SizeToContent="Height"
+        SystemDecorations="None" CanResize="False" ShowInTaskbar="False"
+        Topmost="True" Focusable="False" ShowActivated="False"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="Manual" Opacity="0">
+
+  <Border x:Name="Root" Margin="12"
+          Background="#1C232E" CornerRadius="12"
+          BorderBrush="#31404F" BorderThickness="1"
+          BoxShadow="0 10 28 2 #A0000000"
+          PointerPressed="OnRootPressed">
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="14">
+      <Border Grid.Column="0" x:Name="GlyphBadge" Width="34" Height="34" CornerRadius="10"
+              Background="#1E3329" VerticalAlignment="Top" Margin="0,2,12,0">
+        <TextBlock x:Name="Glyph" Text="✓" FontSize="15" FontWeight="Bold"
+                   Foreground="#3DDC97" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+
+      <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+        <TextBlock x:Name="TitleText" FontSize="13" FontWeight="SemiBold" Foreground="#E6EDF5" />
+        <TextBlock x:Name="MessageText" FontSize="12" Foreground="#9AA7B8"
+                   TextWrapping="Wrap" MaxWidth="250" MaxHeight="64" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+
+      <Button Grid.Column="2" x:Name="CloseBtn" Classes="icon" Content="✕"
+              FontSize="11" VerticalAlignment="Top" Margin="6,-6,-6,0"
+              Foreground="#7A8798" Click="OnCloseClick" />
+    </Grid>
+  </Border>
+</Window>

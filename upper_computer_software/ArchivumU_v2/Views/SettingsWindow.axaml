@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ArchivumU_v2.Services"
+        x:Class="ArchivumU_v2.Views.SettingsWindow"
+        Title="{Binding [Settings.Title], Source={x:Static loc:I18nSource.Instance}}" Width="560" Height="520"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <DockPanel Margin="0">
+    <!-- 底部按钮 -->
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
+                Spacing="8" Margin="20,0,20,16">
+      <Button Content="{Binding [Settings.Btn.Cancel], Source={x:Static loc:I18nSource.Instance}}" Click="OnCancel" />
+      <Button Classes="primary" Content="{Binding [Settings.Btn.Save], Source={x:Static loc:I18nSource.Instance}}" Click="OnSave" />
+    </StackPanel>
+
+    <TabControl Margin="20,16,20,16">
+      <!-- ============ 通用 ============ -->
+      <TabItem Header="{Binding [Settings.Tab.General], Source={x:Static loc:I18nSource.Instance}}">
+        <ScrollViewer>
+          <StackPanel Spacing="12" Margin="0,10,0,0">
+            <TextBlock Classes="muted" Text="{Binding [Settings.General.Section], Source={x:Static loc:I18nSource.Instance}}" FontWeight="SemiBold" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding [Settings.General.Language], Source={x:Static loc:I18nSource.Instance}}" />
+              <ComboBox x:Name="LangBox" MinWidth="220">
+                <ComboBoxItem Content="简体中文" Tag="zh-CN" />
+                <ComboBoxItem Content="繁體中文" Tag="zh-TW" />
+                <ComboBoxItem Content="English" Tag="en-US" />
+                <ComboBoxItem Content="Deutsch" Tag="de-DE" />
+                <ComboBoxItem Content="日本語" Tag="ja-JP" />
+                <ComboBoxItem Content="Русский" Tag="ru-RU" />
+              </ComboBox>
+            </StackPanel>
+
+            <CheckBox x:Name="ChkAutoStart" Content="{Binding [Settings.General.AutoStart], Source={x:Static loc:I18nSource.Instance}}" />
+
+            <CheckBox x:Name="ChkAutoConnect" Content="{Binding [Settings.General.AutoConnect], Source={x:Static loc:I18nSource.Instance}}" />
+            <CheckBox x:Name="ChkNotify" Content="{Binding [Settings.General.NotifyOnConnect], Source={x:Static loc:I18nSource.Instance}}" />
+            <CheckBox x:Name="ChkCloseToTray" Content="{Binding [Settings.General.CloseToTray], Source={x:Static loc:I18nSource.Instance}}" />
+            <CheckBox x:Name="ChkStartMinimized" Content="{Binding [Settings.General.StartMinimized], Source={x:Static loc:I18nSource.Instance}}" />
+
+            <Button Classes="ghost" Content="{Binding [Main.Btn.ShowHistory], Source={x:Static loc:I18nSource.Instance}}…" Click="OnShowHistory"
+                    HorizontalAlignment="Left" Margin="0,4,0,0" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============ 快捷键 ============ -->
+      <TabItem Header="{Binding [Settings.Tab.HotKey], Source={x:Static loc:I18nSource.Instance}}">
+        <ScrollViewer>
+          <StackPanel Spacing="12" Margin="0,10,0,0">
+            <CheckBox x:Name="ChkQuickPaste" Content="{Binding [Settings.HotKey.Enable], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBlock Text="{Binding [Settings.HotKey.Combo], Source={x:Static loc:I18nSource.Instance}}" />
+            <ComboBox x:Name="HotKeyBox" MinWidth="220">
+              <ComboBoxItem Content="Ctrl+Alt+P" Tag="Ctrl+Alt+P" />
+              <ComboBoxItem Content="Ctrl+Alt+V" Tag="Ctrl+Alt+V" />
+              <ComboBoxItem Content="Ctrl+Shift+Space" Tag="Ctrl+Shift+Space" />
+              <ComboBoxItem Content="Ctrl+Alt+Space" Tag="Ctrl+Alt+Space" />
+            </ComboBox>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding [Settings.HotKey.Hint], Source={x:Static loc:I18nSource.Instance}}" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============ 备份 ============ -->
+      <TabItem Header="{Binding [Settings.Tab.Backup], Source={x:Static loc:I18nSource.Instance}}">
+        <ScrollViewer>
+          <StackPanel Spacing="12" Margin="0,10,0,0">
+            <CheckBox x:Name="ChkBackupEncrypt" Content="{Binding [Settings.Backup.EncryptDefault], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding [Settings.Backup.Hint], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBlock Text="{Binding [Settings.Backup.DefaultDir], Source={x:Static loc:I18nSource.Instance}}" />
+            <TextBox x:Name="BackupDirBox" Watermark="{Binding [Settings.Backup.DirWatermark], Source={x:Static loc:I18nSource.Instance}}" IsReadOnly="True" />
+            <Button Classes="ghost" Content="{Binding [Settings.Backup.PickDir], Source={x:Static loc:I18nSource.Instance}}" Click="OnPickBackupDir" HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============ 关于 ============ -->
+      <TabItem Header="{Binding [Settings.Tab.About], Source={x:Static loc:I18nSource.Instance}}">
+        <StackPanel Spacing="10" Margin="0,10,0,0">
+          <TextBlock Classes="h2" Text="ArchivumU v2" />
+          <TextBlock Classes="muted" Text="{Binding [Settings.About.Line1], Source={x:Static loc:I18nSource.Instance}}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="{Binding [Settings.About.Line2], Source={x:Static loc:I18nSource.Instance}}" />
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

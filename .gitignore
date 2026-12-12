@@ -1,4 +1,34 @@
+# ==== 工作区 / 本地工具 ====
+.workbuddy/
+NVIDIA Corporation/
 .vs/
 *.user
 *.vsidx
 *.zip
+
+# ==== Keil 构建产物（两个固件工程通用）====
+firmware_keil/Objects/
+firmware_keil/Listings/
+firmware_keil_v2/Objects/
+firmware_keil_v2/Listings/
+firmware_keil*/build*.log
+*.uvgui.*
+firmware_keil/build_check.log
+
+# ==== .NET 构建产物 ====
+**/bin/
+**/obj/
+
+# ==== 打包 / 发布产物 ====
+upper_computer_software/installer/publish/
+*.msi
+
+# ==== Python ====
+__pycache__/
+*.pyc
+
+# ==== 临时工作产物 ====
+tools/result.json
+tools/report_partial.md
+tools/report_stage2.md
+*.wixpdb

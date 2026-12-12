@@ -79,7 +79,12 @@ public partial class DevInitWindow : Window
                 Vm.Item.Password = "Unknown";
                 Vm.Item.EncryptionAlgorithm = DeviceListViewModel.Instance.FormatEncryptionType(devinfo.EncryptionType);
                 Debug.WriteLine($"设备名: {devinfo.DeviceName}");
-                Vm.Item.FirmWareVersion = $"{devinfo.DeviceName}@{devinfo.FirmwareVersion} (AlreadyInitialized)";
+                // 说明：设备名 / 密码 / 加密算法都是「初始化时一次性写死」的，
+                // 固件没有 AT+SET 这类修改指令，所以已初始化状态下只做展示、不允许改。
+                // 想改必须先清空设备（存储块 → 格式化设备，或发 AT+INIT 重新初始化），
+                // 否则用户会以为在这里选了 AES128 就会生效 —— 实际什么都不会发生。
+                Vm.Item.FirmWareVersion =
+                    $"{devinfo.DeviceName}@{devinfo.FirmwareVersion} (已初始化 · 改参数需先格式化设备)";
                 isNonInit = false;
             }
             else
@@ -126,7 +131,12 @@ public partial class DevInitWindow : Window
                     Vm.Item.EncryptionAlgorithm));
             Debug.WriteLine(result);
 
-            if (ret && result.Contains("DATA+OK"))
+            // 固件 AT+INIT 成功时回 RESULT+0（见 CMD.md 2.1 节）；
+            // 这里原来只认 DATA+OK，导致初始化明明成功却被判成失败。
+            // 两种都接受，兼容历史行为。
+            bool initOk = ret &&
+                          (result.Contains("RESULT+0") || result.Contains("DATA+OK"));
+            if (initOk)
             {
                 Vm.Item.FirmWareVersion = "Init Success";
                 isNonInit = false;
@@ -145,6 +155,10 @@ public partial class DevInitWindow : Window
                     EncryptionMode = EncryptTypeToString(Vm.Item.EncryptionAlgorithm),
                     Storage = storageInfo
                 });
+                // ★ 之前只写了 device_list.json，没有刷新内存里的 DeviceList，
+                //   于是「提示添加成功」但列表依旧空白 —— 列表只在
+                //   DeviceListViewModel.RefuseDevice() 里才会从配置文件重建。
+                DeviceListViewModel.Instance.RefuseDevice();
                 Close();
                 return;
             }
@@ -171,10 +185,22 @@ public partial class DevInitWindow : Window
                 EncryptionMode = devinfo_new.EncryptionType,
                 Storage = storageInfo
             });
+            // 同上：写完配置必须重建列表，否则界面看不到这台设备。
+            // 注意 AddDevice 内部有去重（同名或同端口会返回 false），
+            // 所以这里不判断返回值 —— 即使配置里已存在，刷新后也能看到它。
+            DeviceListViewModel.Instance.RefuseDevice();
             Close();
             return;
         }
-        InfoDialogViewModel.Show(InfoDialogViewModel.InfoType.Error, "Init Failed", $"Device {Vm.Item.Portname} Already Init And Join DeviceList");
+        // 走到这里说明「没读到有效的 INFO 回包」，原来的文案是
+        // "Already Init And Join DeviceList"，会让人以为是重复添加，
+        // 实际更常见的原因是解析失败（回包被噪声污染）或串口被占用。
+        var raw = dev_check ?? "";
+        if (raw.Length > 160) raw = raw.Substring(0, 160) + "...";
+        InfoDialogViewModel.Show(InfoDialogViewModel.InfoType.Error, "Add Device Failed",
+            $"未能从 {Vm.Item.Portname} 获取有效设备信息。\n" +
+            $"请确认串口未被其它程序占用（如串口助手 / STC-ISP）。\n" +
+            $"原始回包：{raw}");
         
         DeviceListViewModel.Instance.RefuseDevice();
         Close();

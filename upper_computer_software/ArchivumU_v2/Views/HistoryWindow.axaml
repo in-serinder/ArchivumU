@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchivumU_v2.Views.HistoryWindow"
+        Title="历史设备" Width="560" Height="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}">
+
+  <Grid Margin="22" RowDefinitions="Auto,*,Auto">
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,12">
+      <TextBlock Classes="h2" Text="历史设备" />
+      <TextBlock Classes="muted" TextWrapping="Wrap"
+                 Text="这里是曾经识别过的设备（按端口记录）。端口号可能会变（换 USB 口会变成 COM6 等），以设备名为准。" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card" Padding="8">
+      <ListBox x:Name="RecordList" Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Classes="dim" Text="{Binding Port}" FontFamily="Consolas, monospace" />
+                  <TextBlock Classes="dim" Text="{Binding Firmware}" />
+                  <TextBlock Classes="dim" Text="{Binding LastSeen}" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
+      <TextBlock x:Name="HintText" Grid.Column="0" Classes="dim" VerticalAlignment="Center"
+                 Text="选中一条记录后可连接或删除记录" />
+      <Button Grid.Column="1" Content="删除记录" Margin="0,0,8,0" Click="OnDeleteRecord" />
+      <Button Grid.Column="2" Classes="primary" Content="连接" Click="OnConnect" />
+    </Grid>
+  </Grid>
+</Window>

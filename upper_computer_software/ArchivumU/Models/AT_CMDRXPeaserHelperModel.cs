@@ -7,12 +7,33 @@ public class AT_CMDRXPeaserHelperModel
         if (string.IsNullOrEmpty(response))
             return null;
 
-        var parts = response.Split('+');
-    
-        // 情况1：设备已初始化 - INFO+设备名+固件版本+密码状态+接入计数+块数量+键值对数量
-        if (parts.Length >= 7 && parts[0] == "INFO")
+        // ★ 设备回包里可能夹着非协议行：
+        //     - 上电自检的 "BOOT 1.0.10 P2=0 ACK=1 ..."（复位瞬间打一行）
+        //     - 固件调试用的 RX 回显探针 "RX7:AT+INFO"
+        //   原实现直接 response.Split('+')，一旦前面有噪声，parts[0] 就是
+        //   "RX7:AT" 之类，永远匹配不到 "INFO"，于是界面报
+        //   "Init Failed: Device COMx Already Init And Join DeviceList"，
+        //   而设备本身完全正常。这里先按行挑出真正的协议行再解析。
+        string payload = null;
+        foreach (var rawLine in response.Replace("\r", "\n").Split('\n'))
         {
-            // INFO+ArchivumU+V1.0.0+DISABLED+0+0+0+CESAR+16384
+            var line = rawLine.Trim();
+            if (line.StartsWith("INFO+") || line.StartsWith("INIT=0+"))
+            {
+                payload = line;
+                break;
+            }
+        }
+        if (payload == null)
+            return null;
+
+        var parts = payload.Split('+');
+
+        // 情况1：设备已初始化
+        // INFO+设备名+固件版本+密码状态+接入计数+块数量+键值对数量+加密方式+总容量
+        // 共 9 段，因此要求 Length >= 9（原来写 >=7 却访问 parts[8]，会越界进 catch）
+        if (parts.Length >= 9 && parts[0] == "INFO")
+        {
             try
             {
                 return new DevBaseInfo

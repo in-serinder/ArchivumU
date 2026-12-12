@@ -1,6 +1,7 @@
 #include "ConfigMgr.h"
 #include "StorageMgr.h"
 #include "FeatTag.h"
+#include "BuildCfg.h"
 #include <string.h>
 
 // 读 16 位小端
@@ -90,11 +91,13 @@ uint8_t ConfigMgr_GetFlags(void) {
   return EEPROM_ReadByte(CFG_ADDR_FLAGS);
 }
 
+#if ARCHU_KEEP_UNUSED_API
 // 写状态标志位
 void ConfigMgr_SetFlags(uint8_t flags) {
   EEPROM_SetAddress(IC_0_24C64);
   EEPROM_WriteByte(CFG_ADDR_FLAGS, flags);
 }
+#endif /* ARCHU_KEEP_UNUSED_API */
 
 // 读接入计数
 uint16_t ConfigMgr_GetAccessCount(void) {
@@ -102,10 +105,14 @@ uint16_t ConfigMgr_GetAccessCount(void) {
   return ConfigMgr_ReadU16(CFG_ADDR_ACCESS_CNT);
 }
 
+#if ARCHU_KEEP_UNUSED_API
 // 接入计数+1, 65535封顶
+// 注意：当前 CMD 层没有任何地方调用它，所以 INFO 里的"接入计数"恒为 EEPROM 里的旧值；
+// 若要真正统计插拔次数，应在 main() 上电处调用本函数（打开 ARCHU_KEEP_UNUSED_API）。
 void ConfigMgr_AddAccessCount(void) {
   uint16_t count = ConfigMgr_GetAccessCount();
 
   if (count < 0xFFFF) count++;
   ConfigMgr_WriteU16(CFG_ADDR_ACCESS_CNT, count);
 }
+#endif /* ARCHU_KEEP_UNUSED_API */

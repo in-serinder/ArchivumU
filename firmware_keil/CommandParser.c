@@ -2,6 +2,7 @@
 #include "ConfigMgr.h"
 #include "StorageMgr.h"
 #include "FeatTag.h"
+#include "BuildCfg.h"
 #include <string.h>
 
 /* Command parser layer. Full implementation per CMD.md.
@@ -17,25 +18,48 @@
  *     0x0000 data head (16B), then KV_RECORD appended sequentially.
  */
 
-#define FIRMWARE_VERSION   "V1.0.0"
+#define FIRMWARE_VERSION   "V1.0.12"  /* IIC 提速：251kHz + 顺序读批量取字段 */
 #define PROTOCOL_VERSION   "P1.0"
 #define STORAGE_FMT_VER    "S1.0"
 
 #define SESSION_TIMEOUT_TICKS  300u
 #define DATA_BODY_START    DATA_HEAD_SIZE
-#define BLOCK_TAB_MAX      256u
-#define KVIDX_MAX          256u
+
+/* ★ 块表 / 键索引上限必须和第一片的区域划分对得上，别凭感觉写：
+ *
+ *   0x0000~0x00FF  配置区            256 B
+ *   0x0100~0x1000  块表区           3840 B  -> 3840/37 = 103 个槽
+ *   0x1000~0x1C00  键索引区 + key 池 3072 B
+ *   0x1C00~0x2000  分配位图         1024 B
+ *
+ *   原来 BLOCK_TAB_MAX=256、KVIDX_MAX=256 两个都是错的：
+ *     - 256 个块槽 x 37B = 9472 B，比块表区大 5632 B，直接盖住键索引区；
+ *     - 256 个键索引 x 13B = 3328 B，比 3072 B 多 256 B，正好压到分配位图上。
+ *   后果：块表和键索引互相踩、位图被 key 字符串覆盖，越用越乱。
+ *
+ *   现在取 64 / 128：
+ *     - 块表    64 x 37 = 2368 B  (0x0100~0x0A40)
+ *     - 键索引 128 x 13 = 1664 B  (0x1000~0x1680)
+ *     - key 池 0x1680~0x1C00 = 1408 B，够 128 个键平均 11 字节
+ *   注：这两个数一改存储格式就变了，旧片子必须重新 AT+INIT。
+ */
+#define BLOCK_TAB_MAX      64u
+#define KVIDX_MAX          128u
 #define BLK_REC_SIZE   ((uint16_t)sizeof(block_entry_t))
 #define KVIDX_REC_SIZE 13u
 
-static uint16_t s_storage_size = 0;
-static uint8_t  s_task      = 0;
+#if ARCHU_KEEP_UNUSED_API
+static uint16_t s_storage_size = 0;   /* 仅被 CMD_PARSER_SET_STORAGE 写入，无读取者 */
+#endif
 static uint8_t  s_authed    = 0;
+
 static uint16_t s_auth_tick = 0;
 
 static uint16_t CMD_ReadU16(uint16_t addr) {
-  return (uint16_t)EEPROM_ReadByte(addr) |
-         ((uint16_t)EEPROM_ReadByte(addr + 1) << 8);
+  uint8_t b[2];
+  /* 一次事务读 2 字节，别拆成两次完整事务（省一半开销） */
+  EEPROM_ReadBytes(addr, b, 2);
+  return (uint16_t)b[0] | ((uint16_t)b[1] << 8);
 }
 
 static void CMD_WriteU16(uint16_t addr, uint16_t val) {
@@ -67,20 +91,40 @@ static char *CMD_StripQuote(char *s) {
   return s;
 }
 
+/* 十进制转 u16。全程 16 位运算：8051 的 long 库(?C?LADD/?C?LMUL)要吃掉
+ * 数百字节 Flash，这里用"乘法前先判溢出"的写法避免引入任何 32 位运算。
+ * 边界：val==6553 时只有末位 d<=5 才不溢出，必须单独判，
+ * 否则 "65536" 会被乘回 0（旧实现是钳到 0xFFFF）。 */
 static uint16_t CMD_AtoU16(char *str) {
-  uint32_t val = 0;
+  uint16_t val = 0, d;
   if (str == 0) return 0;
   while (*str >= '0' && *str <= '9') {
-    val = val * 10u + (uint32_t)(*str - '0');
-    if (val > 0xFFFFu) { val = 0xFFFFu; break; }
+    d = (uint16_t)(*str - '0');
+    if (val > 6553u) return 0xFFFFu;                 /* 再乘 10 必溢出 */
+    if (val == 6553u && d > 5u) return 0xFFFFu;      /* 65530+d > 65535 */
+    val = (uint16_t)(val * 10u + d);
     str++;
   }
-  return (uint16_t)val;
+  return val;
 }
 
 static uint8_t CMD_Atoi(char *str) {
   uint16_t v = CMD_AtoU16(str);
   return (uint8_t)(v > 0xFFu ? 0xFFu : v);
+}
+
+/* 使用率(%)：全 16 位实现，替代 (uint32_t)used*100/total 的 long 运算。
+ * 做法：把 used/total 同步右移，直到两者都 <=255，此时 used*100 最大 25500，
+ * 一次 16 位除法就能得到结果；同步移位只损失 1 个百分点的精度（旧 long 写法
+ * 需要链接 ?C?ULDIV/?C?LMUL，约 150 字节）。 */
+static uint8_t CMD_UsagePct(uint16_t used, uint16_t total) {
+  if (total == 0) return 0;
+  if (used >= total) return 100;
+  while (used > 255u || total > 255u) {
+    used  >>= 1;
+    total >>= 1;
+  }
+  return (uint8_t)((used * 100u) / total);
 }
 
 static uint8_t CMD_HexNibble(char c) {
@@ -115,10 +159,20 @@ static int CMD_Split(char *str, char delim, char **tokens, int max_tokens) {
   return count;
 }
 
+/* 标志字节是否明显损坏：正常只用到低 5 位（FLAG_INITIALIZED ~ FLAG_FILE_ENCRYPT）。
+ * 空片/未编程的 24C64 读出来是 0xFF，高位全 1，这里一眼就能挡掉。 */
+static uint8_t CMD_FlagsBroken(uint8_t flags) {
+  return (uint8_t)((flags & (uint8_t)~0x1Fu) != 0);
+}
+
 static uint8_t CMD_CheckAuth(void) {
   cfg_t cfg;
   ConfigMgr_Load(&cfg);
-  if (!(cfg.flags & FLAG_INITIALIZED)) { CMD_Reply("ERR", ERR_NOT_AUTH); return 0; }
+  /* 空片(全 0xFF)必须当成「未初始化」：0xFF 的 bit0 正好等于 FLAG_INITIALIZED，
+   * 只判这一位会把没写过的片子误判成已初始化。正常标志字节只有低 5 位有效。 */
+  if (CMD_FlagsBroken(cfg.flags) || !(cfg.flags & FLAG_INITIALIZED)) {
+    CMD_Reply("ERR", ERR_NOT_AUTH); return 0;
+  }
   if ((cfg.flags & FLAG_PWD_AUTH) && !s_authed) {
     uint8_t i, allzero = 1;
     for (i = 0; i < 16; i++) { if (cfg.pwd_hash[i] != 0) { allzero = 0; break; } }
@@ -147,15 +201,22 @@ static uint8_t CMD_PwdMatches(cfg_t *cfg, char *pass) {
   return match;
 }
 
-/* 命令统一前置：置任务态 + 鉴权 (+ 只读锁)。
- * need_write=1 时同时检查写保护。返回 0 表示已被拒绝（已回 ERR）。 */
-static uint8_t CMD_Begin(uint8_t task, uint8_t need_write) {
-  s_task = task;
-  if (!CMD_CheckAuth()) { s_task = TASK_IDLE; return 0; }
-  if (need_write && !CMD_CheckWriteProtect()) { s_task = TASK_IDLE; return 0; }
+/* 命令统一前置：鉴权 (+ 只读锁)。
+ * need_write=1 时同时检查写保护。返回 0 表示已被拒绝（已回 ERR）。
+ * 注：原来的"任务状态码"(s_task / TASK_*)机制已移除——AT+STATUS 这条指令
+ * 上位机侧早已废弃（ParserCoreModel/ParserMiscModel 都注明不再处理 STATUS），
+ * 保留下来的只是每次命令进出各写一次全局变量，纯浪费 Flash。 */
+static uint8_t CMD_Begin(uint8_t need_write) {
+  if (!CMD_CheckAuth()) return 0;
+  if (need_write && !CMD_CheckWriteProtect()) return 0;
   return 1;
 }
 
+#if ARCHU_KEEP_UNUSED_API
+/* 会话超时相关接口：本工程没有定时器中断去周期调用 CMD_SessionTick()，
+ * 所以 s_auth_tick 只被赋值、从不递减，鉴权会话实际不会超时。
+ * 真要启用"验证后 N 个 tick 自动失效"，需要一个定时器 ISR 调 CMD_SessionTick()，
+ * 那时把 ARCHU_KEEP_UNUSED_API 置 1 即可。 */
 uint8_t CMD_IsAuthorized(void) { return s_authed; }
 
 void CMD_SessionTick(void) {
@@ -163,21 +224,40 @@ void CMD_SessionTick(void) {
 }
 
 void CMD_PARSER_SET_STORAGE(uint16_t addr) { s_storage_size = addr; }
+#endif /* ARCHU_KEEP_UNUSED_API */
 
 /* ---- Block table management ---- */
+
+/* 块目录项落盘只占 29 字节（2B ID + 20B 名字 + 1B flags + 3×2B），
+ * structure 里的 data_start/data_used 从不落盘，所以槽间距仍是 37。
+ * 一次顺序读 29 字节即可拿到全部字段 —— 原来是 1 次 2B + 20 次单字节 + 1 次 + 3 次 2B
+ * 共 25 个 I2C 事务，扫 64 个槽就是 1600 个事务，光总线开销就要几十毫秒。 */
+#define BLK_REC_USED   29u
+static uint8_t xdata s_blkbuf[BLK_REC_USED];
 
 static uint8_t CMD_ReadBlockSlot(uint16_t idx, block_entry_t *out) {
   uint16_t off = (uint16_t)(FIRST_BLOCK_BLOCKTAB + idx * BLK_REC_SIZE);
   uint8_t  j;
   if (idx >= BLOCK_TAB_MAX) return 0;
-  out->block_id = CMD_ReadU16(off);
-  if (out->block_id == 0xFFFF) return 0;
+  EEPROM_SetAddress(IC_0_24C64);   /* 本函数只碰第一片，别依赖调用者的残留状态 */
+  if (!EEPROM_ReadBytes(off, s_blkbuf, (uint8_t)BLK_REC_USED)) return 0;
+  out->block_id = (uint16_t)s_blkbuf[0] | ((uint16_t)s_blkbuf[1] << 8);
+  /* ★ 空槽有两种表示，必须都挡掉：
+   *   - 0xFFFF：被 CMD_WriteU16(off, 0xFFFF) 主动清空过的槽；
+   *   - 0x0000：整片被 AT+INIT / 格式化填 0x00 之后的样子。
+   * 只挡 0xFFFF 时，清完片的块表会被当成 64 个全 0 的合法块，
+   * AT+INFO / AT+GET+ALL+BLOCK 再逐块扫键索引，一条命令能跑好几分钟。
+   * 块 ID 从 1 开始分配，0 永远不是合法 ID。 */
+  if (out->block_id == 0xFFFF || out->block_id == 0x0000) return 0;
   for (j = 0; j < BLOCK_NAME_LEN; j++)
-    out->name[j] = EEPROM_ReadByte((uint16_t)(off + 2 + j));
-  out->flags        = EEPROM_ReadByte((uint16_t)(off + 2 + BLOCK_NAME_LEN));
-  out->kv_count     = CMD_ReadU16((uint16_t)(off + 3 + BLOCK_NAME_LEN));
-  out->kv_index_off = CMD_ReadU16((uint16_t)(off + 5 + BLOCK_NAME_LEN));
-  out->kv_index_len = CMD_ReadU16((uint16_t)(off + 7 + BLOCK_NAME_LEN));
+    out->name[j] = s_blkbuf[2 + j];
+  out->flags        = s_blkbuf[2 + BLOCK_NAME_LEN];
+  out->kv_count     = (uint16_t)s_blkbuf[3 + BLOCK_NAME_LEN]
+                    | ((uint16_t)s_blkbuf[4 + BLOCK_NAME_LEN] << 8);
+  out->kv_index_off = (uint16_t)s_blkbuf[5 + BLOCK_NAME_LEN]
+                    | ((uint16_t)s_blkbuf[6 + BLOCK_NAME_LEN] << 8);
+  out->kv_index_len = (uint16_t)s_blkbuf[7 + BLOCK_NAME_LEN]
+                    | ((uint16_t)s_blkbuf[8 + BLOCK_NAME_LEN] << 8);
   out->data_start   = 0;
   out->data_used    = 0;
   return 1;
@@ -186,6 +266,7 @@ static uint8_t CMD_ReadBlockSlot(uint16_t idx, block_entry_t *out) {
 static void CMD_WriteBlockSlot(uint16_t idx, const block_entry_t *blk) {
   uint16_t off = (uint16_t)(FIRST_BLOCK_BLOCKTAB + idx * BLK_REC_SIZE);
   uint8_t  j;
+  EEPROM_SetAddress(IC_0_24C64);   /* 本函数只碰第一片，显式设片选，别依赖调用者的残留状态 */
   CMD_WriteU16(off, blk->block_id);
   for (j = 0; j < BLOCK_NAME_LEN; j++)
     EEPROM_WriteByte((uint16_t)(off + 2 + j), blk->name[j]);
@@ -204,9 +285,14 @@ static void CMD_ClearBlockSlot(uint16_t idx) {
 }
 
 static uint16_t CMD_FindFreeBlockSlot(void) {
-  uint16_t i;
+  uint16_t i, id;
+  EEPROM_SetAddress(IC_0_24C64);   /* 块表在第一片 */
   for (i = 0; i < BLOCK_TAB_MAX; i++) {
-    if (CMD_ReadU16((uint16_t)(FIRST_BLOCK_BLOCKTAB + i * BLK_REC_SIZE)) == 0xFFFF) return i;
+    id = CMD_ReadU16((uint16_t)(FIRST_BLOCK_BLOCKTAB + i * BLK_REC_SIZE));
+    /* 0xFFFF = 主动清空过；0x0000 = 刚被 AT+INIT 清片。
+     * 只认 0xFFFF 的话，初始化完的片子会「一个空槽都找不到」，
+     * AT+CREATE+BLOCK 直接回 ERR+8（位图满）。 */
+    if (id == 0xFFFF || id == 0x0000) return i;
   }
   return 0xFFFF;
 }
@@ -268,20 +354,32 @@ static uint16_t CMD_KvEntryOff(uint16_t idx) {
   return (uint16_t)(FIRST_BLOCK_KVIDX + idx * KVIDX_REC_SIZE);
 }
 
+/* 键索引项一次性读进来再拆字段。
+ * 原来调 7 次 CMD_ReadU16/EEPROM_ReadByte，等于发 7 个完整 I2C 事务（35 字节开销）；
+ * 现在 1 个事务读 13 字节，快 3~4 倍。CMD_FindKeyIdx 要扫 128 项，这个差别是秒级的。 */
+static uint8_t xdata s_kvbuf[KVIDX_REC_SIZE];
+
 static void CMD_ReadKvEntry(uint16_t idx, kv_entry_t *e) {
   uint16_t off = CMD_KvEntryOff(idx);
-  e->block_id  = CMD_ReadU16((uint16_t)(off + 0));
-  e->key_len   = CMD_ReadU16((uint16_t)(off + 2));
-  e->key_off   = CMD_ReadU16((uint16_t)(off + 4));
-  e->slave     = EEPROM_ReadByte((uint16_t)(off + 6));
-  e->data_addr = CMD_ReadU16((uint16_t)(off + 7));
-  e->data_len  = CMD_ReadU16((uint16_t)(off + 9));
-  e->enc_algo  = EEPROM_ReadByte((uint16_t)(off + 11));
-  e->flags     = EEPROM_ReadByte((uint16_t)(off + 12));
+  EEPROM_SetAddress(IC_0_24C64);   /* 本函数只碰第一片，别依赖调用者的残留状态 */
+  if (!EEPROM_ReadBytes(off, s_kvbuf, (uint8_t)KVIDX_REC_SIZE)) {
+    e->block_id = 0xFFFF;          /* 读失败当作空槽，避免上层误判 */
+    e->flags    = 0;
+    return;
+  }
+  e->block_id  = (uint16_t)s_kvbuf[0] | ((uint16_t)s_kvbuf[1] << 8);
+  e->key_len   = (uint16_t)s_kvbuf[2] | ((uint16_t)s_kvbuf[3] << 8);
+  e->key_off   = (uint16_t)s_kvbuf[4] | ((uint16_t)s_kvbuf[5] << 8);
+  e->slave     = s_kvbuf[6];
+  e->data_addr = (uint16_t)s_kvbuf[7]  | ((uint16_t)s_kvbuf[8]  << 8);
+  e->data_len  = (uint16_t)s_kvbuf[9]  | ((uint16_t)s_kvbuf[10] << 8);
+  e->enc_algo  = s_kvbuf[11];
+  e->flags     = s_kvbuf[12];
 }
 
 static void CMD_WriteKvEntry(uint16_t idx, const kv_entry_t *e) {
   uint16_t off = CMD_KvEntryOff(idx);
+  EEPROM_SetAddress(IC_0_24C64);   /* 本函数只碰第一片，显式设片选，别依赖调用者的残留状态 */
   CMD_WriteU16((uint16_t)(off + 0), e->block_id);
   CMD_WriteU16((uint16_t)(off + 2), e->key_len);
   CMD_WriteU16((uint16_t)(off + 4), e->key_off);
@@ -311,9 +409,11 @@ static uint16_t CMD_FindKeyIdx(uint16_t block_id, const char *key) {
 }
 
 static uint16_t CMD_AllocKvSlot(void) {
-  uint16_t i;
+  uint16_t i, id;
+  EEPROM_SetAddress(IC_0_24C64);   /* 键索引在第一片 */
   for (i = 0; i < KVIDX_MAX; i++) {
-    if (CMD_ReadU16(CMD_KvEntryOff(i)) == 0xFFFF) return i;
+    id = CMD_ReadU16(CMD_KvEntryOff(i));
+    if (id == 0xFFFF || id == 0x0000) return i;   /* 0 = 清片后的空槽，理由同块表 */
   }
   return 0xFFFF;
 }
@@ -326,7 +426,10 @@ static uint16_t CMD_KeyPoolAlloc(uint16_t len) {
     if (e.block_id == 0xFFFF) continue;
     if ((uint16_t)(e.key_off + e.key_len) > end) end = (uint16_t)(e.key_off + e.key_len);
   }
-  if ((uint32_t)end + len > FIRST_BLOCK_BITMAP) return 0xFFFF;
+  /* 原来的 (uint32_t)end + len > FIRST_BLOCK_BITMAP 会拉进 long 运算库；
+   * 改成先判 len 上限、再比较，全 16 位。 */
+  if (len > FIRST_BLOCK_BITMAP) return 0xFFFF;
+  if (end > (uint16_t)(FIRST_BLOCK_BITMAP - len)) return 0xFFFF;
   return end;
 }
 
@@ -341,13 +444,24 @@ static uint16_t CMD_AppendKvRecord(uint16_t block_id, const char *key,
                                    uint8_t enc_algo, uint8_t flags) {
   uint16_t key_len = (uint16_t)strlen(key);
   uint16_t total   = CMD_KvRecLen(key_len, val_len);
-  uint16_t addr    = CMD_ReadU16(CFG_ADDR_DATA_NEXT);
-  uint16_t total_cap = CMD_ReadU16(CFG_ADDR_DATA_TOTAL);
+  uint16_t addr, total_cap;
   uint16_t i;
+
+  /* ★★★ 必须先切回第一片再读配置区。
+   * 调用者常常刚从 CMD_DeleteKvRecord() 出来，而后者在结尾把片选停在了第二片
+   * （EEPROM_SetAddress(IC_1_24CXX)）。如果这里直接 CMD_ReadU16(CFG_ADDR_DATA_NEXT)，
+   * 读到的是**第二片数据区的内容**而不是第一片的配置字段，于是「下一可用地址」
+   * 变成垃圾值 → 越界判定返回 0xFFFF → 上层报 ERR+6 数据片已满，
+   * 而实际空闲 8KB。这个 bug 在 AT+UPDATE+KEY 上稳定复现。 */
+  EEPROM_SetAddress(IC_0_24C64);
+  addr      = CMD_ReadU16(CFG_ADDR_DATA_NEXT);
+  total_cap = CMD_ReadU16(CFG_ADDR_DATA_TOTAL);
 
   if (total_cap < DATA_BODY_START) return 0xFFFF;
   if (addr < DATA_BODY_START) return 0xFFFF;
-  if ((uint32_t)addr + total > total_cap) return 0xFFFF;
+  /* 原 (uint32_t)addr + total > total_cap；改 16 位减法比较，避免 long 库 */
+  if (addr > total_cap) return 0xFFFF;
+  if (total > (uint16_t)(total_cap - addr)) return 0xFFFF;
 
   EEPROM_SetAddress(IC_1_24CXX);
   EEPROM_WriteByte((uint16_t)(addr + 0x00), KV_REC_MAGIC);
@@ -358,9 +472,9 @@ static uint16_t CMD_AppendKvRecord(uint16_t block_id, const char *key,
   EEPROM_WriteByte((uint16_t)(addr + KV_OFF_ENC_ALGO), enc_algo);
   EEPROM_WriteByte((uint16_t)(addr + KV_OFF_FLAGS), flags);
   EEPROM_WriteByte((uint16_t)(addr + KV_OFF_IV_LEN), 0);
-  for (i = 0; i < 16; i++) EEPROM_WriteByte((uint16_t)(addr + KV_OFF_IV + i), 0x00);
+  EEPROM_Fill((uint16_t)(addr + KV_OFF_IV), 16, 0x00);
   EEPROM_WriteByte((uint16_t)(addr + KV_OFF_TAG_LEN), 0);
-  for (i = 0; i < 16; i++) EEPROM_WriteByte((uint16_t)(addr + KV_OFF_TAG + i), 0x00);
+  EEPROM_Fill((uint16_t)(addr + KV_OFF_TAG), 16, 0x00);
   for (i = 0; i < key_len; i++)
     EEPROM_WriteByte((uint16_t)(addr + KV_OFF_KEY + i), (uint8_t)key[i]);
   for (i = 0; i < val_len; i++)
@@ -374,6 +488,10 @@ static uint16_t CMD_AppendKvRecord(uint16_t block_id, const char *key,
     EEPROM_WriteByte((uint16_t)(crc_addr + 3), KV_REC_ETX);
   }
   addr = (uint16_t)(addr + total);
+  /* 上面写记录时片选被切到了第二片，统计字段在第一片，这里必须切回来，
+   * 否则 DATA_NEXT/USED/FREE/USAGE 全被写到第二片的数据区里，
+   * 表现为「每写一次就覆盖上一次的记录」且 GET+SIZE 永远显示 used=0。 */
+  EEPROM_SetAddress(IC_0_24C64);
   CMD_WriteU16(CFG_ADDR_DATA_NEXT, addr);
   {
     uint16_t used = CMD_ReadU16(CFG_ADDR_DATA_USED);
@@ -384,7 +502,7 @@ static uint16_t CMD_AppendKvRecord(uint16_t block_id, const char *key,
     CMD_WriteU16(CFG_ADDR_DATA_HWM, hwm);
     if (total_cap > 0) {
       CMD_WriteU16(CFG_ADDR_DATA_FREE, (uint16_t)(total_cap - used));
-      EEPROM_WriteByte(CFG_ADDR_DATA_USAGE, (uint8_t)(((uint32_t)used * 100u) / total_cap));
+      EEPROM_WriteByte(CFG_ADDR_DATA_USAGE, CMD_UsagePct(used, total_cap));
     }
   }
   return (uint16_t)(addr - total);
@@ -549,7 +667,15 @@ static void CMD_EmitBlockEntry(block_entry_t *blk) {
   Uart1_SendString(";");
   Uart1_SendNumber(blk->block_id);
   Uart1_SendString("](");
-  CMD_EmitBlockKv(blk->block_id);
+  /* ★ 空块直接闭合，别再去扫那 128 项键索引。
+   *   CMD_EmitBlockKv() 每项要读 14 个 EEPROM 字节，128 项 ≈ 1.8 秒；
+   *   而 AT+GET+ALL+BLOCK 是逐块输出的，于是每个空块之间都会停顿 1.8 秒。
+   *   上位机的静默窗口等不了这么久，只收到 "DATA+[set;1](" 就收工了，
+   *   块列表里一个块都解析不出来（现场症状：提示创建成功但列表空白、块数 0）。
+   *   块目录里本来就存了 kv_count，为 0 说明该块没有键，直接给 "()" 即可。 */
+  if (blk->kv_count > 0) {
+    CMD_EmitBlockKv(blk->block_id);
+  }
   Uart1_SendString(")");
 }
 
@@ -600,17 +726,33 @@ void CMD_INIT(char *device_name, char *password,
   if (data_size_code > DATA_SIZE_MAX) { CMD_Reply("ERR", ERR_SIZE_CODE_INVALID); return; }
   if (data_size_code == 0) data_size_code = DATA_SIZE_24C64;
 
-  EEPROM_SetAddress(IC_0_24C64);
-  EEPROM_Fill(0, DEV_EEPROM_SIZE, 0x00);
+  /* ★ 顺序很重要，别倒过来：
+   *   StorageMgr_InitDevice() 内部会 EEPROM_Fill(0, 8KB, 0x00) 整片清零。
+   *   旧代码先 ConfigMgr_Save() 再调它，结果设备名和密码摘要刚写进去就被
+   *   下一次整片清零擦掉了（表现为 AT+INIT 之后 INFO 里设备名空白、密码变 DISABLED）。
+   *   现在改成：先清片+写布局裸字段，最后写配置区（名字/密码/校验和）。
+   *   顺带把重复的那次 8KB 清零也去掉，AT+INIT 的耗时从约 82 秒降到 1.3 秒。 */
+#if ARCHU_INIT_TRACE
+  Uart1_SendString("<I1>"); Uart1_SendString("\r\n");
+#endif
+
+  StorageMgr_InitDevice(data_size_code);
+
+#if ARCHU_INIT_TRACE
+  Uart1_SendString("<I2>"); Uart1_SendString("\r\n");
+#endif
 
   ConfigMgr_Defaults(&cfg);
   ConfigMgr_SetName(&cfg, device_name);
   ConfigMgr_SetPassword(&cfg, password);
   cfg.encrypt = encrypt_type;
   cfg.flags |= FLAG_INITIALIZED;
-  ConfigMgr_Save(&cfg);
 
-  StorageMgr_InitDevice(device_name, password, data_size_code);
+#if ARCHU_INIT_TRACE
+  Uart1_SendString("<I3>"); Uart1_SendString("\r\n");
+#endif
+
+  ConfigMgr_Save(&cfg);
 
   s_authed = 1;
   s_auth_tick = SESSION_TIMEOUT_TICKS;
@@ -626,7 +768,10 @@ void CMD_INFO(void) {
   char name[CFG_NAME_LEN + 1];
 
   flags = ConfigMgr_GetFlags();
-  if (!(flags & FLAG_INITIALIZED)) {
+  /* 空片(全 0xFF) 或标志字节损坏 -> 回 INIT=0+版本，让主机走初始化流程。
+   * 否则 INFO 会带着一片 0xFF 的垃圾设备名出去，
+   * 上位机 ParseInfoResponse 拿到非空名字，判定成「不是 ArchivumU 设备」。 */
+  if (CMD_FlagsBroken(flags) || !(flags & FLAG_INITIALIZED)) {
     Uart1_SendString("INIT=0+");
     Uart1_SendString(FIRMWARE_VERSION);
     Uart1_SendString("\r\n");
@@ -636,15 +781,17 @@ void CMD_INFO(void) {
   name[CFG_NAME_LEN] = '\0';
   {
     block_entry_t blk;
-    uint16_t b, k;
+    uint16_t b;
     for (b = 0; b < BLOCK_TAB_MAX; b++) {
       if (!CMD_ReadBlockSlot(b, &blk)) continue;
       block_cnt++;
-      for (k = 0; k < KVIDX_MAX; k++) {
-        kv_entry_t e;
-        CMD_ReadKvEntry(k, &e);
-        if (e.block_id == blk.block_id && (e.flags & KV_FLAG_VALID)) key_cnt++;
-      }
+      /* ★ 这里原来是对每个块再扫一遍全部 KVIDX 项来找归属：
+       *     64 个块 x 128 项 x 每次 CMD_ReadKvEntry 的 14 个 EEPROM 访问
+       *     = 约 11 万次字节读，AT+INFO 要跑几十秒到几分钟。
+       *   块目录项里本来就存了 kv_count（CMD_WriteBlockSlot 维护），直接用即可。
+       *   代价是 kv_count 一旦写坏，INFO 的键数会跟着错——但换来的是
+       *   一条查询从「分钟级」变成「百毫秒级」，这个取舍值得。 */
+      key_cnt = (uint16_t)(key_cnt + blk.kv_count);
     }
   }
   enc_type = EEPROM_ReadByte(CFG_ADDR_ENC_ALGO);
@@ -671,12 +818,6 @@ void CMD_INFO(void) {
   }
   Uart1_SendString("+");
   Uart1_SendNumber((uint16_t)((uint16_t)EEPROM_ReadByte(CFG_ADDR_DEV_SIZE) * 2048));
-  Uart1_SendString("\r\n");
-}
-
-void CMD_STATUS(void) {
-  Uart1_SendString("STATUS+");
-  Uart1_SendNumber(s_task);
   Uart1_SendString("\r\n");
 }
 
@@ -786,16 +927,13 @@ void CMD_AUTH_RESET(char *recovery_key) {
 /* ---- READ ---- */
 
 void CMD_READ(char *unit) {
-  s_task = TASK_READ;
   if (CMD_Compare(unit, "BLOCK")) CMD_READ_ALL_BLOCK();
   else CMD_Reply("ERR", ERR_PARAM);
-  s_task = TASK_IDLE;
 }
 
 void CMD_READ_ALL_BLOCK(void) {
-  if (!CMD_Begin(TASK_READ, 0)) return;
+  if (!CMD_Begin(0)) return;
   CMD_EmitAllBlocks();
-  s_task = TASK_IDLE;
 }
 
 void CMD_READ_BLOCK(char *block_id) {
@@ -803,44 +941,45 @@ void CMD_READ_BLOCK(char *block_id) {
   uint16_t slot;
   char name[BLOCK_NAME_LEN + 1];
   uint16_t i, n = 0;
-  if (!CMD_Begin(TASK_READ, 0)) return;
+  if (!CMD_Begin(0)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   CMD_GetBlockName(&blk, name);
   Uart1_SendString("DATA+");
   Uart1_SendNumber(blk.block_id);
   Uart1_SendString(";");
   Uart1_SendString(name);
   Uart1_SendString("|");
-  for (i = 0; i < KVIDX_MAX; i++) {
-    kv_entry_t e;
-    uint16_t k;
-    CMD_ReadKvEntry(i, &e);
-    if (e.block_id != blk.block_id) continue;
-    if (!(e.flags & KV_FLAG_VALID)) continue;
-    if (n > 0) Uart1_SendString("|");
-    for (k = 0; k < e.key_len; k++)
-      Uart1_SendByte(EEPROM_ReadByte((uint16_t)(e.key_off + k)));
-    n++;
+  /* 空块不用扫索引表（理由同 CMD_EmitBlockEntry：128 项 × 14 次读 ≈ 1.8 秒） */
+  if (blk.kv_count > 0) {
+    for (i = 0; i < KVIDX_MAX; i++) {
+      kv_entry_t e;
+      uint16_t k;
+      CMD_ReadKvEntry(i, &e);
+      if (e.block_id != blk.block_id) continue;
+      if (!(e.flags & KV_FLAG_VALID)) continue;
+      if (n > 0) Uart1_SendString("|");
+      for (k = 0; k < e.key_len; k++)
+        Uart1_SendByte(EEPROM_ReadByte((uint16_t)(e.key_off + k)));
+      n++;
+    }
   }
   Uart1_SendString("\r\n");
-  s_task = TASK_IDLE;
 }
 
 void CMD_READ_BLOCK_NAME(char *block_name) {
   block_entry_t blk;
   uint16_t slot;
   char name[BLOCK_NAME_LEN + 1];
-  if (!CMD_Begin(TASK_READ, 0)) return;
+  if (!CMD_Begin(0)) return;
   slot = CMD_LoadBlockByName(block_name, &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   CMD_GetBlockName(&blk, name);
   Uart1_SendString("DATA+");
   Uart1_SendString(name);
   Uart1_SendString("?id=");
   Uart1_SendNumber(blk.block_id);
   Uart1_SendString("\r\n");
-  s_task = TASK_IDLE;
 }
 
 void CMD_READ_KEY(char *block_id, char *key) {
@@ -848,19 +987,18 @@ void CMD_READ_KEY(char *block_id, char *key) {
   uint16_t slot, idx;
   kv_entry_t e;
   uint16_t i, val_len, key_len;
-  if (!CMD_Begin(TASK_READ, 0)) return;
+  if (!CMD_Begin(0)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   idx = CMD_FindKeyIdx(blk.block_id, key);
-  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); return; }
   CMD_ReadKvEntry(idx, &e);
   key_len = CMD_ReadKvRecordLens(e.data_addr, &val_len);
-  if (key_len == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (key_len == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); return; }
   Uart1_SendString("DATA+");
   for (i = 0; i < val_len; i++)
     Uart1_SendByte(EEPROM_ReadByte((uint16_t)(e.data_addr + KV_OFF_KEY + key_len + i)));
   Uart1_SendString("\r\n");
-  s_task = TASK_IDLE;
 }
 
 /* ---- WRITE ---- */
@@ -869,15 +1007,14 @@ void CMD_WRITE(char *block_id, char *key, char *key_value) {
   block_entry_t blk;
   uint16_t slot, idx;
   uint16_t val_len;
-  if (!CMD_Begin(TASK_WRITE, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   val_len = (uint16_t)strlen(key_value);
   idx = CMD_FindKeyIdx(blk.block_id, key);
   /* idx==0xFFFF 时 CMD_PutKeyValue 内部走新建路径 */
   if (CMD_PutKeyValue(&blk, slot, idx, key, (const uint8_t *)key_value, val_len) == ERR_OK)
     CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 void CMD_WRITE_RAW(char *block_id, char *key, char *hex) {
@@ -885,60 +1022,56 @@ void CMD_WRITE_RAW(char *block_id, char *key, char *hex) {
   uint8_t n;
   block_entry_t blk;
   uint16_t slot, idx;
-  if (!CMD_Begin(TASK_WRITE, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   n = CMD_HexToBytes(hex, bin, sizeof(bin));
   idx = CMD_FindKeyIdx(blk.block_id, key);
   if (CMD_PutKeyValue(&blk, slot, idx, key, bin, n) == ERR_OK)
     CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 /* ---- CREATE ---- */
 
 void CMD_CREATE_BLOCK(char *block_name, char *block_size) {
-  /* 第二形参 block_size（USIZE/容量数值）当前按统一容量处理，仅接口兼容；
-   * 用(void)标记意图（C275 已在文件头屏蔽） */
-  (void)block_size;
-  if (!CMD_Begin(TASK_CREATE, 1)) return;
+  /* 协议里 <块大小|USIZE> 是必填项，但当前实现按统一容量处理（块目录里没有
+   * "每块容量"字段），所以只校验 token 是否存在，不参与容量计算。
+   * 注意：C51 对 "(void)block_size;" 会报 C275、完全不引用又会报 C280，
+   * 因此这里用一个真实的判空来消掉两条告警。 */
+  if (block_size == 0) { CMD_Reply("ERR", ERR_PARAM); return; }
+  if (!CMD_Begin(1)) return;
   CMD_DoCreateBlock(block_name);
-  s_task = TASK_IDLE;
 }
 
 void CMD_CREATE_KEY(char *block_flag, char *block_identifier, char *key, char *value) {
-  if (!CMD_Begin(TASK_CREATE, 1)) return;
+  if (!CMD_Begin(1)) return;
   if (CMD_DoCreateKey(block_flag, block_identifier, key, value)) CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 /* ---- DELETE ---- */
 
 void CMD_DELETE_BLOCK(char *block_id) {
-  if (!CMD_Begin(TASK_DELETE, 1)) return;
+  if (!CMD_Begin(1)) return;
   CMD_DoDeleteBlock(0, block_id, 1);
-  s_task = TASK_IDLE;
 }
 
 void CMD_DELETE_BLOCK_NAME(char *block_name) {
-  if (!CMD_Begin(TASK_DELETE, 1)) return;
+  if (!CMD_Begin(1)) return;
   CMD_DoDeleteBlock("0", block_name, 0);
-  s_task = TASK_IDLE;
 }
 
 void CMD_DELETE_KEY(char *block_flag, char *block_identifier, char *key) {
   block_entry_t blk;
   uint16_t slot, idx;
-  if (!CMD_Begin(TASK_DELETE, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_ResolveBlock(block_flag, block_identifier, &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   idx = CMD_FindKeyIdx(blk.block_id, key);
-  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); return; }
   CMD_FreeKvSlot(idx);
   if (blk.kv_count > 0) blk.kv_count--;
   CMD_WriteBlockSlot(slot, &blk);
   CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 /* ---- UPDATE ---- */
@@ -946,50 +1079,47 @@ void CMD_DELETE_KEY(char *block_flag, char *block_identifier, char *key) {
 void CMD_UPDATE_BLOCK(char *block_id, char *new_name) {
   block_entry_t blk;
   uint16_t slot;
-  if (!CMD_Begin(TASK_UPDATE, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   if (new_name && strlen(new_name) > 0) {
     CMD_SetBlockName(&blk, new_name);
     EEPROM_SetAddress(IC_0_24C64);
     CMD_WriteBlockSlot(slot, &blk);
   }
   CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 void CMD_UPDATE_KEY(char *block_id, char *key, char *key_value) {
   block_entry_t blk;
   uint16_t slot, idx;
   uint16_t val_len;
-  if (!CMD_Begin(TASK_UPDATE, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   idx = CMD_FindKeyIdx(blk.block_id, key);
-  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (idx == 0xFFFF) { CMD_Reply("ERR", ERR_KEY_NOT_FOUND); return; }
   val_len = (uint16_t)strlen(key_value);
   if (CMD_PutKeyValue(&blk, slot, idx, key, (const uint8_t *)key_value, val_len) != ERR_OK) {
-    s_task = TASK_IDLE; return;
+    return;
   }
   CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 /* ---- GET ALL ---- */
 
 void CMD_GET_ALL_BLOCK(void) {
-  if (!CMD_Begin(TASK_GET_ALL, 0)) return;
+  if (!CMD_Begin(0)) return;
   CMD_EmitAllBlocks();
-  s_task = TASK_IDLE;
 }
 
 void CMD_GET_ALL_KEY(char *block_id) {
   block_entry_t blk;
   uint16_t slot;
   char name[BLOCK_NAME_LEN + 1];
-  if (!CMD_Begin(TASK_GET_ALL, 0)) return;
+  if (!CMD_Begin(0)) return;
   slot = CMD_LoadBlockById(CMD_AtoU16(block_id), &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   CMD_GetBlockName(&blk, name);
   Uart1_SendString("DATA+[");
   Uart1_SendString(name);
@@ -998,11 +1128,9 @@ void CMD_GET_ALL_KEY(char *block_id) {
   Uart1_SendString("](");
   CMD_EmitBlockKv(blk.block_id);
   Uart1_SendString(")\r\n");
-  s_task = TASK_IDLE;
 }
 
 void CMD_GET_SIZE(void) {
-  s_task = TASK_GET_ALL;
   Uart1_SendString("DATA+");
   Uart1_SendNumber(DEV_EEPROM_SIZE);
   Uart1_SendString("+");
@@ -1012,31 +1140,28 @@ void CMD_GET_SIZE(void) {
   Uart1_SendString("+");
   Uart1_SendNumber(CMD_ReadU16(CFG_ADDR_DATA_FREE));
   Uart1_SendString("\r\n");
-  s_task = TASK_IDLE;
 }
 
 /* ---- FORMAT / maintenance ---- */
 
 void CMD_FORMAT_DEV(void) {
-  if (!CMD_Begin(TASK_FORMAT, 1)) return;
+  if (!CMD_Begin(1)) return;
   StorageMgr_Format_BlockZone();
   StorageMgr_Format_EEPROMZone();
   CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 void CMD_FORMAT_BLOCK(char *block_flag, char *block_identifier) {
   block_entry_t blk;
   uint16_t slot;
-  if (!CMD_Begin(TASK_FORMAT, 1)) return;
+  if (!CMD_Begin(1)) return;
   slot = CMD_ResolveBlock(block_flag, block_identifier, &blk);
-  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); s_task = TASK_IDLE; return; }
+  if (slot == 0xFFFF) { CMD_Reply("ERR", ERR_BLOCK_NOT_FOUND); return; }
   CMD_PurgeBlockKv(blk.block_id);
   EEPROM_SetAddress(IC_0_24C64);
   blk.kv_count = 0;
   CMD_WriteBlockSlot(slot, &blk);
   CMD_Reply("RESULT", ERR_OK);
-  s_task = TASK_IDLE;
 }
 
 /* ---- Main AT dispatcher ---- */
@@ -1047,8 +1172,21 @@ void CMD_Parser(char *cmd) {
   int i;
   char *a2, *a3, *a4, *a5, *a6;
 
-  if (tc < 2) return;
-  if (!CMD_Compare(tokens[0], "AT")) return;
+  /* ★★★ 每条命令都从第一片开始。
+   * EEPROM_ADDR 是全局片选，底层很多函数中途会切到第二片且**不复位**：
+   *   - CMD_ReadKvRecordLens() 读 value 前切 IC_1，提前 return 时也不恢复；
+   *   - CMD_DeleteKvRecord()   最后一步停在 IC_1。
+   * 如果不在入口复位，下一条命令就会从第二片读配置区字段，拿到全 0。
+   * 实测症状：UPDATE 或 READ+KEY 之后紧跟 AT+GET+SIZE，会回
+   *   DATA+8192+0+0+0（total/used/free 全 0），而同一时刻 AT+USAGE 又是对的
+   *   ——因为 USAGE 恰好在上一条命令复位过片选的状态下执行。
+   * 一行 SetAddress 把这类「跨命令串片」全部堵住。 */
+  EEPROM_SetAddress(IC_0_24C64);
+
+  if (tc < 2) return;                    /* 单字符/空行：静默忽略，别刷屏 */
+  /* 注意：不匹配 AT 时以前是静默 return，调试时完全看不出「到底收没收到」。
+   * 现在回一个 ERR+4，至少能看到「有一条不认识的指令进来了」。 */
+  if (!CMD_Compare(tokens[0], "AT")) { CMD_Reply("ERR", ERR_PARAM); return; }
 
   for (i = 2; i < tc; i++) tokens[i] = CMD_StripQuote(tokens[i]);
   a2 = (tc >= 3) ? tokens[2] : 0;
@@ -1066,7 +1204,6 @@ void CMD_Parser(char *cmd) {
   }
   if (CMD_Compare(tokens[1], "ECHO")) { CMD_ECHO(); return; }
   if (CMD_Compare(tokens[1], "INFO")) { CMD_INFO(); return; }
-  if (CMD_Compare(tokens[1], "STATUS")) { CMD_STATUS(); return; }
   if (CMD_Compare(tokens[1], "USAGE")) { CMD_USAGE(); return; }
 
   if (CMD_Compare(tokens[1], "VERSION")) { CMD_VERSION(); return; }

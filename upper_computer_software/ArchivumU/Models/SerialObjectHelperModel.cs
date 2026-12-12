@@ -57,12 +57,22 @@ namespace ArchivumU.Models
         /// 创建串口对象（不立即打开）
         /// </summary>
         /// <param name="portName">串口名称</param>
+        /// <summary>
+        /// 下位机固定使用 115200 8N1（见 firmware_keil/Serial/Serial.c 的 Uart1_Init）。
+        /// ★ 原来这里写的是 9600：上位机按 9600 发，设备按 115200 收发，
+        ///   双方收到的全是乱码，因此 AT+INFO 永远解析不出有效回包，
+        ///   界面上就表现为「Err Not ArchivumU Device OR Port Used」/「添加设备失败」。
+        ///   而这个错误与「串口被占用」的报错长得很像，很容易误判。
+        /// </summary>
+        public const int DefaultBaudRate = 115200;
+
+        /// <param name="portName">串口名</param>
         /// <param name="baudRate">波特率</param>
         /// <param name="dataBits">数据位</param>
         /// <param name="parity">校验位</param>
         /// <param name="stopBits">停止位</param>
         /// <returns>是否创建成功</returns>
-        public bool CreateSerialPort(string portName, int baudRate = 9600, int dataBits = 8,
+        public bool CreateSerialPort(string portName, int baudRate = DefaultBaudRate, int dataBits = 8,
                                      Parity parity = Parity.None, StopBits stopBits = StopBits.One)
         {
             try
@@ -519,7 +529,9 @@ namespace ArchivumU.Models
             try
             {
                 // 创建临时串口对象
-                tempPort = new SerialPort(portName, 9600, Parity.None, 8, StopBits.One);
+                // ★ 这里原来是硬编码 9600，与固件的 115200 不匹配 ——
+                //   这是「上位机读不到设备」的真正原因（串口助手用 115200 就正常）。
+                tempPort = new SerialPort(portName, DefaultBaudRate, Parity.None, 8, StopBits.One);
                 tempPort.ReadTimeout = timeoutMs;
                 tempPort.WriteTimeout = timeoutMs;
 
@@ -558,7 +570,21 @@ namespace ArchivumU.Models
                     {
                         // 已收到内容后，若连续多次无新数据（约 250ms 静默）则视为接收完成
                         idleCount++;
-                        if (idleCount >= 5)
+
+                        // ★★★ 只有「已经拿到协议终止行」时才允许靠静默收工。
+                        //   设备收到命令会先回一行回显/探针（如 RX7:AT+INFO），
+                        //   正文要等它处理完才发：AT+INFO 约 200ms、AT+WRITE 可达 2.9s。
+                        //   原来只要 response 非空、连续 5 轮（250ms）没新数据就 break，
+                        //   于是经常只拿到探针行，解析必然失败 —— 界面就报
+                        //   "Err Not ArchivumU Device OR Port Used"，和「串口被占用」的症状极像。
+                        if (IsTerminal(response) && idleCount >= 5)
+                        {
+                            break;
+                        }
+
+                        // 兜底：迟迟等不到协议终止行时最多再等 3 秒（60 × 50ms），
+                        // 避免把 5 秒超时全部耗光。
+                        if (!IsTerminal(response) && idleCount >= 60)
                         {
                             break;
                         }
@@ -575,7 +601,11 @@ namespace ArchivumU.Models
                     await Task.Delay(50);
                 }
 
-                return (received || response.Length > 0, response.Trim());
+                // 返回前把噪声行清掉：设备可能先回一行回显探针 "RXn:<原文>"，
+                // 或复位时打一行 "BOOT ..."，而所有 Parser 都假设 response 以
+                // DATA+/INFO+/RESULT+ 开头 —— 多一行就整条解析失败。
+                // 统一在收发层清洗，比逐个修改 Parser 可靠得多。
+                return (received || response.Length > 0, ExtractProtocolLines(response));
             }
             catch (Exception ex)
             {
@@ -587,6 +617,42 @@ namespace ArchivumU.Models
                 tempPort?.Close();
                 tempPort?.Dispose();
             }
+        }
+
+        /// <summary>
+        /// 只保留协议回包行，丢掉噪声行。
+        ///
+        /// 为什么需要：设备可能先回一行调试回显 `RXn:&lt;原文&gt;`（固件开了
+        /// ARCHU_RX_ECHO_PROBE），复位时还会打一行 `BOOT 1.0.10 ...`。
+        /// 而各 Parser（如 Parser_DATA.RX_DATA）都假设 response **以**
+        /// `DATA+` / `INFO+` 这类前缀开头，多一行就整条解析失败，
+        /// 表现为「创建块成功但列表空白」「块数 0」。
+        /// 在收发层统一清洗，比逐个加强 Parser 可靠。
+        /// 若一行协议行都没有，则原样返回（保留错误信息给上层提示）。
+        /// </summary>
+        private static string ExtractProtocolLines(string response)
+        {
+            if (string.IsNullOrEmpty(response))
+                return response;
+
+            var kept = new List<string>();
+            foreach (var raw in response.Replace("\r", "\n").Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0)
+                    continue;
+
+                if (line.StartsWith("DATA+")     || line.StartsWith("ERR+")
+                 || line.StartsWith("INFO+")     || line.StartsWith("RESULT+")
+                 || line.StartsWith("AUTH+")     || line.StartsWith("USAGE+")
+                 || line.StartsWith("VERSION+")  || line.StartsWith("ENCINFO+")
+                 || line.StartsWith("INIT=0+"))
+                {
+                    kept.Add(line);
+                }
+            }
+
+            return kept.Count > 0 ? string.Join("\r\n", kept) : response.Trim();
         }
 
         /// <summary>

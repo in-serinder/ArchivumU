@@ -1,0 +1,101 @@
+<!--
+  ArchivumU v2 · MSI 安装脚本（WiX 4/5/7）
+
+  设计：
+  * per-user 安装到 %LocalAppData%\Programs\ArchivumU_v2 —— 免管理员权限，
+    与配置目录（%AppData%\ArchivumU_v2）同侧；
+  * 单文件自包含发布（exe + 3 个 Avalonia 原生库），目标机无需 .NET Runtime；
+  * 开始菜单 + 桌面快捷方式；同一 UpgradeCode 升级时自动替换旧版本。
+
+  编译（在仓库 upper_computer_software/installer 下）：
+    wix build -arch x64 -ext WixToolset.UI.wixext -o ArchivumU_v2_Setup.msi installer.wxs
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="ArchivumU v2"
+           Manufacturer="ArchivumU"
+           Version="2.2.0"
+           UpgradeCode="08127f8a-8dcf-4032-b3d0-3c200b6b23c9"
+           Scope="perUser"
+           Language="2052"
+           Codepage="65001"
+           Compressed="true">
+
+    <!-- 升级时自动卸载旧版本 -->
+    <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 ArchivumU v2，无法降级安装。" />
+    <MediaTemplate EmbedCab="true" />
+
+    <!-- 安装向导（极简：目录选择 + 完成） -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <Icon Id="AppIco" SourceFile="publish\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIco" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="ArchivumU_v2">
+
+          <Component Id="MainExe" Guid="d80ce828-111e-4014-b67d-32a5ced0d074">
+            <File Id="AppExe" Name="ArchivumU_v2.exe" Source="publish\ArchivumU_v2.exe" KeyPath="yes" />
+            <!-- HKCU Run 自启动键由应用内设置项管理，安装时不预置 -->
+          </Component>
+
+          <Component Id="NativeGLES" Guid="3b36a57a-b318-4fca-8a24-f7f071359bd9">
+            <File Id="GlesDll" Name="av_libglesv2.dll" Source="publish\av_libglesv2.dll" KeyPath="yes" />
+          </Component>
+
+          <Component Id="NativeHarfBuzz" Guid="86b345f0-91e9-4a44-9ae3-d49f5ad59d36">
+            <File Id="HarfBuzzDll" Name="libHarfBuzzSharp.dll" Source="publish\libHarfBuzzSharp.dll" KeyPath="yes" />
+          </Component>
+
+          <Component Id="NativeSkia">
+            <File Id="SkiaDll" Name="libSkiaSharp.dll" Source="publish\libSkiaSharp.dll" KeyPath="yes" />
+          </Component>
+
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- 开始菜单 + 桌面快捷方式 -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuDir" Name="ArchivumU v2">
+        <Component Id="MenuShortcut" Guid="e2f6a1c0-1a2b-4c3d-9e4f-5a6b7c8d9e0f">
+          <Shortcut Id="StartMenuShortcut"
+                    Name="ArchivumU v2"
+                    Description="密钥保险库"
+                    Target="[INSTALLFOLDER]ArchivumU_v2.exe"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="AppIco" />
+          <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\ArchivumU\Installer"
+                         Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="a7b8c9d0-e1f2-4a3b-8c4d-5e6f7a8b9c0d">
+        <Shortcut Id="DesktopShortcut"
+                  Name="ArchivumU v2"
+                  Description="密钥保险库"
+                  Target="[INSTALLFOLDER]ArchivumU_v2.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIco" />
+        <RegistryValue Root="HKCU" Key="Software\ArchivumU\Installer"
+                       Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="ArchivumU v2" Level="1">
+      <ComponentRef Id="MainExe" />
+      <ComponentRef Id="NativeGLES" />
+      <ComponentRef Id="NativeHarfBuzz" />
+      <ComponentRef Id="NativeSkia" />
+      <ComponentRef Id="MenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+  </Package>
+</Wix>
