@@ -26,7 +26,7 @@ if "--silent" in sys.argv:
     sys.exit(0)
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QPixmap
+from PySide6.QtGui import QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog,
                                QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                                QProgressBar, QPushButton, QVBoxLayout, QWidget)
@@ -42,6 +42,9 @@ class Wizard(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("ArchivumU v2")
+        _ico = os.path.join(base_dir(), "session.ico")
+        if os.path.isfile(_ico):
+            self.setWindowIcon(QIcon(_ico))
         self.resize(560, 420)
 
         self.old_install = find_old_install()
