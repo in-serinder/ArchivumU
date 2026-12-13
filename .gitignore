@@ -32,3 +32,9 @@ tools/result.json
 tools/report_partial.md
 tools/report_stage2.md
 *.wixpdb
+
+# ==== Python 安装器构建产物 ====
+upper_computer_software/installer_py/dist/
+upper_computer_software/installer_py/build/
+upper_computer_software/installer_py/payload/
+*.spec

@@ -184,7 +184,7 @@
   "QuickPaste.SelectFirst": "Erst einen Eintrag in der Liste wählen.",
   "QuickPaste.Title": "Schnelleinfügen",
   "QuickPaste.UnlockHint": "Dieses Gerät ist gesperrt: erst im Hauptfenster entsperren.",
-  "Settings.About.Line1": "Desktop 2.2.0 · für Firmware 2.2.0 (P2.2 / Speicher S3.0)",
+  "Settings.About.Line1": "Desktop 2.2.1 · für Firmware 2.2.0 (P2.2 / Speicher S3.0)",
   "Settings.About.Line2": "Die Desktop-App macht die gesamte Krypto (AES-256-GCM / RC4 / XOR / Cäsar); das Gerät speichert nur Chiffretext. Gerätepasswort und lokales Passwort sind unabhängig.",
   "Settings.About.Storage": "Speicher / Protokoll",
   "Settings.About.Version": "Version",

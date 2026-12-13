@@ -47,6 +47,7 @@ public sealed class AppServices
         Toasts.OnActivate = () => Window.ShowFromTray();
         _tray = new TrayService(Main, () => Window.ShowFromTray(), Exit);
 
+        AutoStartService.EnsureCurrent();
         Monitor.Start();
         ApplyHotKeySettings();
 

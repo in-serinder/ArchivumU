@@ -15,7 +15,7 @@
 
   <Package Name="ArchivumU v2"
            Manufacturer="ArchivumU"
-           Version="2.2.0"
+           Version="2.2.1"
            UpgradeCode="08127f8a-8dcf-4032-b3d0-3c200b6b23c9"
            Scope="perUser"
            Language="2052"

@@ -184,7 +184,7 @@
   "QuickPaste.SelectFirst": "まず一覧で認証情報を選択してください。",
   "QuickPaste.Title": "クイック貼り付け",
   "QuickPaste.UnlockHint": "このデバイスはロック中：先にメイン画面でロック解除を。",
-  "Settings.About.Line1": "PC 2.2.0 · ファーム 2.2.0 向け（P2.2 / S3.0）",
+  "Settings.About.Line1": "PC 2.2.1 · ファーム 2.2.0 向け（P2.2 / S3.0）",
   "Settings.About.Line2": "暗号化はすべて PC 側（AES-256-GCM / RC4 / XOR / シーザー）。デバイスは暗号文のみ保存。デバイスのパスワードとローカルパスコードは独立。",
   "Settings.About.Storage": "ストレージ / プロトコル",
   "Settings.About.Version": "バージョン",

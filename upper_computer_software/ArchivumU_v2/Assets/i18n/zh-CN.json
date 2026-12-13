@@ -188,7 +188,7 @@
   "QuickPaste.SelectFirst": "先在列表里选中一条凭据。",
   "QuickPaste.Title": "快速粘贴",
   "QuickPaste.UnlockHint": "这台设备未解锁：先在主窗口解锁。",
-  "Settings.About.Line1": "上位机 2.2.0 · 配合固件 2.2.0（P2.2 / 存储 S3.0）",
+  "Settings.About.Line1": "上位机 2.2.1 · 配合固件 2.2.0（P2.2 / 存储 S3.0）",
   "Settings.About.Line2": "上位机负责全部加解密（AES-256-GCM / RC4 / XOR / 凯撒），下位机只存密文与元数据。设备密码与本机口令相互独立。",
   "Settings.About.Storage": "存储格式 / 协议",
   "Settings.About.Version": "版本",

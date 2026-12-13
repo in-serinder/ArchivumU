@@ -184,7 +184,7 @@
   "QuickPaste.SelectFirst": "Сначала выберите запись в списке.",
   "QuickPaste.Title": "Быстрая вставка",
   "QuickPaste.UnlockHint": "Устройство заблокировано: разблокируйте в главном окне.",
-  "Settings.About.Line1": "ПК 2.2.0 · для прошивки 2.2.0 (P2.2 / S3.0)",
+  "Settings.About.Line1": "ПК 2.2.1 · для прошивки 2.2.0 (P2.2 / S3.0)",
   "Settings.About.Line2": "Вся криптография на ПК (AES-256-GCM / RC4 / XOR / Цезарь); устройство хранит только шифротекст. Пароль устройства и локальный код независимы.",
   "Settings.About.Storage": "Хранилище / протокол",
   "Settings.About.Version": "Версия",

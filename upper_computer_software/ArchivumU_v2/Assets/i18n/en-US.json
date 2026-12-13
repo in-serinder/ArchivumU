@@ -188,7 +188,7 @@
   "QuickPaste.SelectFirst": "Select a credential in the list first.",
   "QuickPaste.Title": "Quick paste",
   "QuickPaste.UnlockHint": "This device is locked: unlock it in the main window first.",
-  "Settings.About.Line1": "Desktop 2.2.0 · for firmware 2.2.0 (P2.2 / storage S3.0)",
+  "Settings.About.Line1": "Desktop 2.2.1 · for firmware 2.2.0 (P2.2 / storage S3.0)",
   "Settings.About.Line2": "The desktop app does all crypto (AES-256-GCM / RC4 / XOR / Caesar); the device only stores ciphertext and metadata. Device password and local passcode are independent.",
   "Settings.About.Storage": "Storage / protocol",
   "Settings.About.Version": "Version",

@@ -184,7 +184,7 @@
   "QuickPaste.SelectFirst": "先在列表中選擇一條憑證。",
   "QuickPaste.Title": "快速貼上",
   "QuickPaste.UnlockHint": "這台裝置未解鎖：先在主視窗解鎖。",
-  "Settings.About.Line1": "上位機 2.2.0 · 配合韌體 2.2.0（P2.2 / 儲存 S3.0）",
+  "Settings.About.Line1": "上位機 2.2.1 · 配合韌體 2.2.0（P2.2 / 儲存 S3.0）",
   "Settings.About.Line2": "上位機負責全部加解密（AES-256-GCM / RC4 / XOR / 凱撒），下位機只存密文與中繼資料。裝置密碼與本機口令相互獨立。",
   "Settings.About.Storage": "儲存格式 / 協定",
   "Settings.About.Version": "版本",

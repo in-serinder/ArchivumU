@@ -55,7 +55,7 @@ public sealed class MainViewModel : ObservableObject
     public ConfigStore Store => _store;
     public AppSettings Settings => _store.Settings;
 
-    public string AppVersion => "v2.0.0";
+    public string AppVersion => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "2.2.1");
 
     // ------------------------------------------------------------ 选择状态
     public DeviceViewModel? SelectedDevice
